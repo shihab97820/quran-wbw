@@ -193,3 +193,4 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .modal.mini{align-items:center}.modal.mini .sheet{max-width:300px}
 .bottom a{white-space:nowrap;font-size:.66rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:759px){.marr{width:34px;height:34px;font-size:1.4rem;opacity:.7;top:auto;bottom:-14px}.marr.l{left:6px}.marr.r{right:6px}.mstage{margin-bottom:26px}}
+.bottom a span{display:block;white-space:normal;line-height:1.1;font-size:.64rem;min-height:2.2em}.bottom a{text-overflow:clip}
