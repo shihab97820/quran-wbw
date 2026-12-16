@@ -81,13 +81,16 @@ function initFirebase() {
 // ================= ৫. রাউটিং ও Back বাটন =================
 // রুট: #/ (হোম), #/s/N/A (সূরা), #/quiz, #/quiz/run, #/progress, #/account
 // পপআপ খুললে history.pushState — Back চাপলে আগে পপআপ বন্ধ হয়।
+// স্তর (পপআপ, পূর্ণ স্ক্রিন, জুম): খুললে history তে একটা ধাপ; Back চাপলে সবার উপরেরটা বন্ধ হয়
+const LAYERS = [];
+function pushLayer(close) { LAYERS.push(close); history.pushState({ l: LAYERS.length }, ''); }
+addEventListener('popstate', () => { if (LAYERS.length && (history.state?.l || 0) < LAYERS.length) LAYERS.pop()(); });
 let modalOpen = false;
 function openModal(html, cls = '') {
   $('#mbody').innerHTML = html; $('#modal').hidden = false; $('#modal').className = 'modal ' + cls; $('.sheet').style.height = '';
-  if (!modalOpen) { modalOpen = true; history.pushState({ modal: 1 }, ''); }
+  if (!modalOpen) { modalOpen = true; pushLayer(() => { modalOpen = false; $('#modal').hidden = true; }); }
 }
 const closeModal = () => modalOpen && history.back();
-addEventListener('popstate', () => { if (modalOpen) { modalOpen = false; $('#modal').hidden = true; } });
 $('#mclose').onclick = closeModal;
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
 addEventListener('hashchange', render);
@@ -96,9 +99,12 @@ async function render() {
   if (!INDEX.length) return;
   const p = location.hash.slice(2).split('/');
   applySettings();
-  const tab = { s: 'home', '': 'home', quiz: 'quiz', progress: 'progress', settings: 'settings', account: 'account' }[p[0]] || 'home';
-  document.querySelectorAll('.bottom a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
-  $('#title').textContent = 'শব্দে শব্দে কুরআন';
+  const tab = { s: 'home', '': 'home', mushaf: 'mushaf', quiz: 'quiz', progress: 'progress', settings: 'settings', account: 'account' }[p[0]] || 'home';
+  document.querySelectorAll('[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
+  $('#title').textContent = { home: 'সূরা', mushaf: 'কুরআন মাজীদ', quiz: 'কুইজ', progress: 'অগ্রগতি', settings: 'সেটিংস', account: 'অ্যাকাউন্ট' }[tab];
+  $('#av').textContent = user ? (user.displayName || user.email || '?')[0].toUpperCase() : '👤';
+  if (tab !== 'mushaf' && typeof stopAudio === 'function') stopAudio();
+  if (p[0] === 'mushaf') return mushafPage();
   if (p[0] === 's') return surahPage(+p[1], +p[2] || 0);
   if (p[0] === 'quiz') return p[1] === 'run' ? quizRun() : quizSetup();
   if (p[0] === 'progress') return progressPage();
@@ -108,12 +114,13 @@ async function render() {
 }
 
 // ================= ৬. হোম: রিভিশন + সূরা তালিকা =================
-let REV = null; // রিভিশন সেশন {q:[ids], ans}
+let REV = null, FOCUS_Q = false;
+$('#srch').onclick = () => { FOCUS_Q = true; location.hash === '#/' ? render() : location.hash = '#/'; }; // রিভিশন সেশন {q:[ids], ans}
 const surahLearned = s => s.w.reduce((c, id) => c + (S.learned[id] ? 1 : 0), 0);
 
 function homePage() {
   const last = S.last && INDEX[S.last.s - 1];
-  view.innerHTML = `${last ? `<a class="resume card" href="#/s/${S.last.s}/${S.last.a}"><b>▶ চালিয়ে যান</b><span>সূরা ${last.bn} • আয়াত ${bn(S.last.a)}</span></a>` : ''}
+  view.innerHTML = `<div class="bsm ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>${last ? `<a class="resume card" href="#/s/${S.last.s}/${S.last.a}"><b>▶ চালিয়ে যান</b><span>সূরা ${last.bn} • আয়াত ${bn(S.last.a)}</span></a>` : ''}
     <div id="rev"></div>
     <div class="card"><input type="search" id="q" placeholder="সূরার নাম বা নম্বর খুঁজুন"></div>
     <div class="grid" id="list"></div>`;
@@ -126,6 +133,7 @@ function homePage() {
     }).join('');
   };
   $('#q').oninput = e => draw(e.target.value.trim());
+  if (FOCUS_Q) { FOCUS_Q = false; $('#q').focus(); }
   draw('');
   revision();
 }

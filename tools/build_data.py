@@ -160,5 +160,34 @@ def main():
     print('words', len(vocab), 'total', sum(freq.values()))
 
 
+def mushaf():
+    """কুরআন মাজীদ পাতা: IndoPak ১৫ লাইন (৬১০ পাতা) — Quran.com QDC API, mushaf=6 (সাথে text_indopak)।
+    আউটপুট: data/mushaf.json (পারা/সূরা শুরুর পাতা), data/m/<পারা>.json = {পাতা: [[লাইন, [[সূরা, আয়াত, লেখা|null(আয়াত-চিহ্ন)]...]]...]}"""
+    def ch(n):
+        out, page = [], 1
+        while page:
+            d = json.loads(get(f'https://api.qurancdn.com/api/qdc/verses/by_chapter/{n}?mushaf=6&words=true'
+                               f'&word_fields=text_indopak,line_number,page_number&per_page=50&page={page}'))
+            out += d['verses']; page = d['pagination']['next_page']
+        return out
+    with ThreadPoolExecutor(8) as ex: allv = list(ex.map(ch, range(1, 115)))
+    pages, pjuz, sstart = collections.defaultdict(lambda: collections.defaultdict(list)), {}, []
+    for n, verses in enumerate(allv, 1):
+        sstart.append(verses[0]['words'][0]['page_number'])
+        for v in verses:
+            for w in v['words']:
+                pg = w['page_number']; pjuz.setdefault(pg, v['juz_number'])
+                pages[pg][w['line_number']].append([n, v['verse_number'], None if w['char_type_name'] == 'end' else w['text_indopak'].replace('\u200f', '')])
+    jstart = [min(p for p, j in pjuz.items() if j == k) for k in range(1, 31)]
+    os.makedirs(os.path.join(OUT, 'm'), exist_ok=True)
+    for k in range(1, 31):
+        obj = {p: sorted(pages[p].items()) for p in sorted(pages) if pjuz[p] == k}
+        json.dump(obj, open(os.path.join(OUT, 'm', f'{k}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump({'total': max(pages), 'juz': jstart, 'surah': sstart, 'pjuz': [pjuz[p] for p in range(1, max(pages) + 1)]},
+              open(os.path.join(OUT, 'mushaf.json'), 'w', encoding='utf-8'), separators=(',', ':'))
+    print('pages', max(pages), 'juz start', jstart)
+
+
 if __name__ == '__main__':
-    main()
+    import sys
+    mushaf() if '--mushaf' in sys.argv else main()
