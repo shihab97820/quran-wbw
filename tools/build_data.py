@@ -93,7 +93,9 @@ def main():
 
     # lemma/root পরিসংখ্যান (lex.json এর জন্য)
     lem_root, lem_cnt = {}, collections.Counter()
-    top = collections.defaultdict(collections.Counter)      # lemma -> উপসর্গ ছাড়া রূপ (কুরআনে বেশি আসা)
+    vgrid = collections.defaultdict(collections.Counter)    # (lemma, কাল, pgn) -> রূপ
+    nounf = collections.defaultdict(collections.Counter)    # (lemma, লিঙ্গ+বচন) -> রূপ
+    locs = collections.defaultdict(list)                    # শব্দ id -> [(সূরা, আয়াত, অবস্থান)]
     vforms = collections.defaultdict(collections.Counter)   # (lemma, PERF/IMPF/IMPV) -> word key
     index = []
     for n, verses in enumerate(allv, 1):
@@ -103,7 +105,7 @@ def main():
             for w in v['words']:
                 if w['char_type_name'] != 'word': continue
                 k, m = key(w), morph.get(f"{v['verse_key']}:{w['position']}", [])
-                i = wid[k]; ws.append([i, m, w['bn']] if w['bn'] != vocab[i][1] else [i, m]); uniq.append(i)
+                i = wid[k]; locs[i].append((n, v['verse_number'], len(ws))); ws.append([i, m, w['bn']] if w['bn'] != vocab[i][1] else [i, m]); uniq.append(i)
                 stems = [s for s in m if 'PREF' not in s[2] and 'SUFF' not in s[2]]
                 if len(stems) != 1: continue
                 f = dict(x.split(':', 1) if ':' in x else (x, True) for x in stems[0][2].split('|'))
@@ -111,7 +113,17 @@ def main():
                 if not lem: continue
                 lem_cnt[lem] += 1
                 if f.get('ROOT'): lem_root[lem] = f['ROOT']
-                if stems[0][1] == 'V' and not any('PREF' in x[2] for x in m): top[lem][k] += 1
+                pgn = next((x for x in f if x and re.fullmatch(r'[123]?[MF]?[SDP]?', x)), None)
+                # পুরুষ/মহিলা ছক (ক্রিয়া): উপসর্গ-প্রত্যয় ছাড়া, কর্তৃবাচ্য
+                if stems[0][1] == 'V' and pgn and 'PASS' not in f and 'IMPV' not in f and \
+                        all(x is stems[0] or (x[2].endswith('|' + pgn) and 'SUFF' in x[2]) for x in m):  # কর্তা-প্রত্যয় চলবে (قَالُ+وا)
+                    a2 = 'IMPF' if 'IMPF' in f else 'PERF'
+                    vgrid[(lem, a2, pgn)][k] += 10 if f.get('MOOD', 'IND') == 'IND' else 1
+                # বিশেষ্য/বিশেষণ: একবচন/বহুবচন, পুরুষ/মহিলা
+                if stems[0][1] == 'N' and pgn and not {'PN', 'PRON', 'DEM', 'REL'} & set(f) and \
+                        (len(m) == 1 or (len(m) == 2 and m[0][2].startswith('DET'))):
+                    g = ''.join(c for c in pgn if c in 'MF') + (''.join(c for c in pgn if c in 'SDP') or 'S')
+                    if len(g) == 2: nounf[(lem, g)][k] += 5 if len(m) == 1 else 1
                 if stems[0][1] == 'V':
                     asp = 'IMPV' if 'IMPV' in f else 'IMPF' if 'IMPF' in f else 'PERF'
                     pref = ('2MS' if asp == 'IMPV' else '3MS') in f   # পছন্দ: ৩য় পুরুষ একবচন
@@ -127,15 +139,24 @@ def main():
     for (lem, asp), c in vforms.items():
         k = c.most_common(1)[0][0]
         verbs.setdefault(lem, {})[asp] = [k, vocab[wid[k]][1]]
-    norm = lambda k: re.sub(r'[\u0652-\u065F\u0670\u06DF-\u06ED]', '', k)  # বানানভেদ এক করা (قُلْ/قُل)
-    for lem, c in top.items():
-        g = collections.Counter(); best = {}
-        for k, x in c.most_common(): g[norm(k)] += x; best.setdefault(norm(k), k)
-        verbs.setdefault(lem, {})['top'] = [[best[n], vocab[wid[best[n]]][1]] for n, _ in g.most_common(6)]
+    for (lem, asp, pgn), c in vgrid.items():
+        k = c.most_common(1)[0][0]; verbs.setdefault(lem, {}).setdefault('g', {}).setdefault(asp, {})[pgn] = [k, vocab[wid[k]][1]]
+    nouns = {}
+    for (lem, g), c in nounf.items():
+        k = c.most_common(1)[0][0]; nouns.setdefault(lem, {})[g] = [k, vocab[wid[k]][1]]
+    nouns = {l: x for l, x in nouns.items() if len(x) > 1}  # একাধিক রূপ থাকলেই দেখাবে
+    # অন্য জায়গা: আলাদা সূরা থেকে সর্বোচ্চ ৪টা (ছোট সূরা আগে, দ্রুত লোডের জন্য)
+    loc = []
+    for i in range(len(vocab)):
+        seen, out = set(), []
+        for s_, a, p in sorted(locs[i], key=lambda x: -x[0]):
+            if s_ not in seen: seen.add(s_); out.append(f'{s_}:{a}:{p}')
+            if len(out) == 4: break
+        loc.append(out if len(locs[i]) > 1 else [])
 
     dump = lambda name, obj: json.dump(obj, open(os.path.join(OUT, name), 'w', encoding='utf-8'),
                                        ensure_ascii=False, separators=(',', ':'))
-    dump('index.json', index); dump('vocab.json', vocab); dump('lex.json', {'verbs': verbs})
+    dump('index.json', index); dump('vocab.json', vocab); dump('lex.json', {'verbs': verbs, 'nouns': nouns}); dump('loc.json', loc)
     print('words', len(vocab), 'total', sum(freq.values()))
 
 

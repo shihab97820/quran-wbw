@@ -78,7 +78,7 @@ function initFirebase() {
 // পপআপ খুললে history.pushState — Back চাপলে আগে পপআপ বন্ধ হয়।
 let modalOpen = false;
 function openModal(html, cls = '') {
-  $('#mbody').innerHTML = html; $('#modal').hidden = false; $('#modal').className = 'modal ' + cls;
+  $('#mbody').innerHTML = html; $('#modal').hidden = false; $('#modal').className = 'modal ' + cls; $('.sheet').style.height = '';
   if (!modalOpen) { modalOpen = true; history.pushState({ modal: 1 }, ''); }
 }
 const closeModal = () => modalOpen && history.back();
@@ -183,7 +183,7 @@ async function surahPage(n, goAyah) {
     if ($('#ayahs').classList.contains('hide') && !w.classList.contains('show')) return w.classList.add('show'); // প্রথম ট্যাপে অর্থ দেখাও
     const a = +w.closest('.ayah').dataset.a;
     const ws = ayahs.find(x => x[0] === a)[3][+w.dataset.i];
-    wordPopup(id, ws[1], ws[2]);
+    wordPopup(id, ws[1], ws[2], n, a);
   };
   $('#sq').onclick = () => {
     const ids = [...new Set(ayahs.flatMap(a => a[3].map(w => w[0])))], learned = ids.filter(id => S.learned[id]);
@@ -199,25 +199,56 @@ async function surahPage(n, goAyah) {
 }
 
 // ================= ৮. শব্দের পপআপ (ব্যাকরণ — grammar.js) =================
-async function wordPopup(id, segs, occMean) {
+let LOC = null;
+async function wordPopup(id, segs, occMean, s0, a0) {
   const lex = await loadLex(), ar = VOCAB[id][0], mean = occMean || VOCAB[id][1];
   const btn = () => `<button class="btn ${S.learned[id] ? '' : 'l'}" id="lbtn" style="width:100%;margin-top:12px">${S.learned[id] ? '✓ শিখেছি' : '☐ শিখেছি'}</button>`;
   openModal(`<div class="g-head"><div class="ar">${ar}</div><b>${mean}</b></div>${Grammar.html(segs, lex, ar, mean)}<div id="lb">${btn()}</div>`);
   $('#lb').onclick = () => { toggleLearn(id, !S.learned[id]); $('#lb').innerHTML = btn(); };
+  // কুরআনে অন্য জায়গায়: এই শব্দ আরও ৩টা আয়াতে (data/loc.json = "সূরা:আয়াত:অবস্থান")
+  const refs = (await (LOC || (LOC = getJSON('data/loc.json'))))[id].map(r => r.split(':').map(Number))
+    .filter(([s, a]) => !(s === s0 && a === a0)).slice(0, 3);
+  if (!refs.length || !$('#lb')) return;
+  const rows = await Promise.all(refs.map(async ([s, a, p]) => {
+    const ws = (await loadSurah(s)).find(x => x[0] === a)[3], from = Math.max(0, p - 3);
+    const snip = ws.slice(from, p + 4).map((w, i) => from + i === p ? `<mark>${VOCAB[w[0]][0]}</mark>` : VOCAB[w[0]][0]).join(' ');
+    return `<a class="oth" data-go="${s}/${a}"><span class="ar">${from ? '… ' : ''}${snip}${p + 4 < ws.length ? ' …' : ''}</span><small>${ws[p][2] || VOCAB[ws[p][0]][1]} — ${bn(s)}:${bn(a)}</small></a>`;
+  }));
+  $('#lb').insertAdjacentHTML('beforebegin', `<div class="g-sec">কুরআনে অন্য জায়গায়</div>${rows.join('')}`);
+  document.querySelectorAll('.oth').forEach(el => el.onclick = () => { closeModal(); setTimeout(() => location.hash = '#/s/' + el.dataset.go, 80); });
 }
 
 // ================= ৮খ. তাফসীর (bottom sheet) =================
 // সোর্স: Quran.com API v4 — Tafsir Ahsanul Bayaan (id 165), না পেলে Abu Bakr Zakaria (id 166)।
 // অনলাইনে লোড হয়; service worker একবার পড়া তাফসীর ক্যাশে রাখে, পরে অফলাইনেও দেখা যায়।
 async function tafsir(s, a, tr) {
-  openModal(`<h3>সূরা ${INDEX[s - 1].bn} — আয়াত ${bn(a)}</h3><p><b>${tr}</b></p><div id="tf" class="tf">লোড হচ্ছে…</div>`, 'sheetb');
+  openModal(`<div class="band"><i></i>সূরা নং ${bn(s)} আয়াত নং ${bn(a)}</div>
+    <div class="sbody"><p class="tf">${tr}</p><div id="tf" class="tf">লোড হচ্ছে…</div></div>`, 'sheetb');
+  dragSheet();
   let txt = '';
   for (const id of [165, 166]) {
     try { txt = (await getJSON(`https://api.quran.com/api/v4/tafsirs/${id}/by_ayah/${s}:${a}`)).tafsir.text || ''; } catch { }
-    txt = txt.replace(/<\/(p|h\d|div)>|<br\s*\/?>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+    txt = txt.replace(/<\/(p|h\d|div)>|<br\s*\/?>/g, '\n').replace(/<[^>]*>/g, '');
+    txt = new DOMParser().parseFromString(txt, 'text/html').body.textContent.trim(); // &amp; ইত্যাদি ঠিক করা
     if (txt) break;
   }
-  if ($('#tf')) $('#tf').textContent = txt || 'তাফসীর পাওয়া যায়নি (প্রথমবার পড়তে ইন্টারনেট লাগবে)।';
+  const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const A = '\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF'; // বাংলার মাঝে আরবি → উসমানি ফন্ট, ডান-থেকে-বাম
+  if ($('#tf')) $('#tf').innerHTML = txt ? esc(txt).replace(new RegExp(`[${A}](?:[${A}\\s]*[${A}])?`, 'g'), m => `<span class="ari" dir="rtl">${m}</span>`)
+    : 'তাফসীর পাওয়া যায়নি (প্রথমবার পড়তে ইন্টারনেট লাগবে)।';
+}
+
+// টেনে সরানো bottom sheet: উপরে টানলে বড় (পুরো স্ক্রিন), নিচে নামালে ছোট, একদম নিচে বন্ধ
+function dragSheet() {
+  const sh = $('.sheet'), band = $('.band'); let y0 = null, h0;
+  band.onpointerdown = e => { y0 = e.clientY; h0 = sh.offsetHeight; band.setPointerCapture(e.pointerId); sh.style.transition = 'none'; };
+  band.onpointermove = e => { if (y0 !== null) sh.style.height = Math.min(innerHeight, Math.max(0, h0 + y0 - e.clientY)) + 'px'; };
+  band.onpointerup = band.onpointercancel = () => {
+    if (y0 === null) return; y0 = null; sh.style.transition = '';
+    const r = sh.offsetHeight / innerHeight;
+    if (r < .18) return closeModal();
+    sh.style.height = r > .7 ? '100vh' : r < .45 ? '35vh' : '60vh';
+  };
 }
 
 // ================= ৯. কুইজ =================
