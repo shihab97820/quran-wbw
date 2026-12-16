@@ -2,7 +2,7 @@
    ইউজারের প্রগ্রেস এখানে থাকে না (localStorage/Firestore), তাই আপডেটে কিছু মোছে না। */
 const V = new URL(location).searchParams.get('v') || '0';
 const CACHE = 'qwbw-' + V, EXT = 'qwbw-ext'; // EXT: ফন্ট ও Firebase CDN
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'grammar.js', 'settings.js', 'mushaf.js', 'fonts/IndoPak.woff2', 'data/mushaf.json', 'fonts/UthmanicHafs.woff2', 'manifest.json',
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'grammar.js', 'settings.js', 'mushaf.js', 'fonts/IndoPak.woff2', 'fonts/PDMS_Saleem.ttf', 'fonts/MeQuran.woff2', 'data/mushaf.json', 'fonts/UthmanicHafs.woff2', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'data/index.json', 'data/vocab.json', 'data/lex.json', ...Array.from({ length: 30 }, (_, i) => `data/m/${i + 1}.json`)]; // কুরআন মাজীদের পাতা অফলাইনে
 
 self.addEventListener('install', e => {

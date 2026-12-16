@@ -194,3 +194,14 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .bottom a{white-space:nowrap;font-size:.66rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:759px){.marr{width:34px;height:34px;font-size:1.4rem;opacity:.7;top:auto;bottom:-14px}.marr.l{left:6px}.marr.r{right:6px}.mstage{margin-bottom:26px}}
 .bottom a span{display:block;white-space:normal;line-height:1.1;font-size:.64rem;min-height:2.2em}.bottom a{text-overflow:clip}
+/* কুরআন মাজীদ: ঘন লেখা (fit-to-width, ফাঁক বাড়ানো নেই) */
+@font-face{font-family:'PDMS Saleem';src:url(fonts/PDMS_Saleem.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Me Quran';src:url(fonts/MeQuran.woff2) format('woff2');font-display:swap}
+.ml{justify-content:center;line-height:1.75;border-bottom:1px solid #c9a24d22;overflow:hidden}
+.mfit{display:inline-block;white-space:nowrap;word-spacing:normal;transform-origin:center;-webkit-text-stroke:.012em currentColor;color:#13302e}
+.mw.end i{min-width:1.05em;height:1.05em;font-size:.5em;border-width:1.5px;margin:0 .05em;vertical-align:.35em;-webkit-text-stroke:0}
+.msz{display:flex;align-items:center;gap:8px;margin-bottom:10px}.msz input{flex:1;accent-color:var(--gold)}
+.msz button{width:34px;height:34px;border-radius:50%;border:1px solid var(--gold);background:#fff;color:var(--g);font-size:1.2rem}
+.fcard{border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-bottom:8px;cursor:pointer;background:#fffaf0}
+.fcard.on{border:2px solid var(--gold);background:#fbf3df}.fcard small{color:var(--mu)}
+.fcard div{direction:rtl;text-align:center;font-size:1.6rem;line-height:1.8;color:#13302e}

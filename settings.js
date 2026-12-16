@@ -6,7 +6,7 @@ const DEF = {
   arFont: 'Amiri Quran', bnFont: 'Hind Siliguri',
   showW: true, showTr: true, hideLn: false,                                  // দেখাবে কি না
   types: ['mean', 'ar', 'match', 'tf', 'recall'], per: 10, untick: false,
-  mFont: 'IndoPak', mScale: 1, reciter: 'Alafasy_128kbps', speed: 1,       // কুরআন মাজীদ
+  mf: 'PDMS Saleem', mScale: 1, reciter: 'Alafasy_128kbps', speed: 1,       // কুরআন মাজীদ
 };
 const PARTS = { ayah: 'আয়াতের আরবি', war: 'শব্দের আরবি', wbn: 'শব্দের অর্থ', tr: 'আয়াতের অনুবাদ', tf: 'তাফসীর' };
 const SIZE_RANGE = { ayah: [1.2, 3.2], war: [1, 2.6], wbn: [.6, 1.5], tr: [.8, 1.6], tf: [.8, 1.6] };
@@ -84,16 +84,11 @@ const POPS = {
       ${[5, 10, 15, 20].map(n => `<label class="fo"><input type="radio" name="per" value="${n}"${n === c.per ? ' checked' : ''}><span>${bn(n)}টা শব্দ</span></label>`).join('')}`);
     $('#mbody').onchange = e => { setVal(c => c.per = +e.target.value); closeModal(); };
   },
-  mfont() {
-    const c = cfg();
-    openModal(`<h3>কুরআন মাজীদের ফন্ট</h3>${[['IndoPak', 'IndoPak (ডিফল্ট)'], ['KFGQPC', 'KFGQPC Uthmanic Hafs (মদিনা)'], ['Amiri Quran', 'Amiri Quran'], ['Scheherazade New', 'Scheherazade New']]
-      .map(([v, l]) => `<label class="fo"><input type="radio" name="mf" value="${v}"${v === c.mFont ? ' checked' : ''}><span>${l}<span class="fs-ar" style="font-family:'${MFONTS[v]}'">اَلۡحَمۡدُ لِلّٰهِ رَبِّ الۡعٰلَمِيۡنَ</span></span></label>`).join('')}`);
-    $('#mbody').onchange = e => setVal(c => c.mFont = e.target.value);
-  },
+  mfont() { mfontPop(); },
   msize() {
     const c = cfg();
     openModal(`<h3>কুরআন মাজীদের লেখার আকার</h3><input type="range" id="msz" min=".7" max="1.6" step=".05" value="${c.mScale}" style="width:100%;accent-color:var(--g)">
-      <div class="mpage" dir="rtl" style="font-family:'${MFONTS[c.mFont]}'"><div class="ml">اَلۡحَمۡدُ لِلّٰهِ رَبِّ الۡعٰلَمِيۡنَ</div></div>`);
+      <div class="mpage" dir="rtl" style="font-family:'${c.mf}'"><div class="ml">اَلۡحَمۡدُ لِلّٰهِ رَبِّ الۡعٰلَمِيۡنَ</div></div>`);
     $('#msz').oninput = e => setVal(c => c.mScale = +e.target.value);
   },
   reset() {
@@ -108,7 +103,7 @@ function settingsPage() {
   const ROWS = [['🔠', 'লেখার আকার', 'আরবি, শব্দার্থ, অনুবাদ ও তাফসীরের আকার', 'size'], ['🅰', 'ফন্ট', 'আরবি ও বাংলা ফন্ট বাছুন', 'font'],
     ['🎨', 'লেখার রং', 'আয়াত, শব্দ, অর্থ, অনুবাদ ও তাফসীরের রং', 'color'], ['👁', 'দেখাবে কি না', 'শব্দার্থ, অনুবাদ, শেখা শব্দের অর্থ', 'show'],
     ['🧩', 'কুইজের ধরন', c.types.map(t => QT[t]).join(', '), 'types'], ['🔢', 'একবারে কয়টা শব্দ', `এখন ${bn(c.per)}টা — কুইজ ও রিভিশনে`, 'per'],
-    ['📜', 'কুরআন মাজীদের ফন্ট', { IndoPak: 'IndoPak', KFGQPC: 'KFGQPC Uthmanic Hafs' }[c.mFont] || c.mFont, 'mfont'],
+    ['📜', 'কুরআন মাজীদের ফন্ট', (MFONT_LIST.find(f => f[0] === c.mf) || [, c.mf])[1], 'mfont'],
     ['🔍', 'কুরআন মাজীদের লেখার আকার', 'হাফেজি পাতার লেখা বড়/ছোট', 'msize'], ['↩', 'ভুল হলে টিক উঠে যাবে', 'কুইজে পরপর ২ বার ভুল হলে শব্দের টিক উঠে যাবে', null], ['♻', 'সব সেটিং ডিফল্টে ফেরত', 'সব সেটিং আগের মতো হবে', 'reset']];
   view.innerHTML = `<div class="card setl">${ROWS.map(([i, t, d, k]) => `<div class="srow" data-p="${k || ''}"><span class="si">${i}</span>
     <span class="st"><b>${t}</b><small>${d}</small></span>${k ? '' : sw('untick', c.untick)}</div>`).join('')}</div>`;

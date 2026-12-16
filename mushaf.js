@@ -10,7 +10,13 @@ const RECITERS = [['Alafasy_128kbps', 'মিশারি রাশিদ আল
   ['Abdul_Basit_Murattal_192kbps', 'আব্দুল বাসিত আব্দুস সামাদ'], ['Minshawy_Murattal_128kbps', 'মুহাম্মদ সিদ্দিক আল-মিনশাভি'],
   ['Husary_128kbps', 'মাহমুদ খলিল আল-হুসারি'], ['Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', 'আহমাদ আল-আজমি'],
   ['Abdullah_Basfar_192kbps', 'আব্দুল্লাহ বাসফার'], ['Abu_Bakr_Ash-Shaatree_128kbps', 'আবু বকর আশ-শাতরি'], ['Fares_Abbad_64kbps', 'ফারেস আব্বাদ']];
-const MFONTS = { IndoPak: 'IndoPak Nastaleeq', KFGQPC: 'KFGQPC Uthmanic', 'Amiri Quran': 'Amiri Quran', 'Scheherazade New': 'Scheherazade New' };
+// কুরআন মাজীদের ফন্ট (শুধু এই পাতার জন্য) — সব ফ্রি:
+//  PDMS Saleem QuranFont: PDMS/quran.mursil.com এর ফ্রিওয়্যার (কপি: github.com/rizaumami/quran-epub)
+//  IndoPak Nastaleeq ও Me Quran: QUL/Quran.com (github.com/quran/quran.com-frontend-next)
+//  KFGQPC Uthmanic Hafs: King Fahd Complex; Amiri Quran, Scheherazade New, Lateef, Noto Naskh Arabic: Google Fonts (OFL)
+const MFONT_LIST = [['PDMS Saleem', 'PDMS Saleem (হাফেজি)'], ['IndoPak Nastaleeq', 'IndoPak Nastaleeq (QUL)'], ['Me Quran', 'Me Quran'],
+  ['KFGQPC Uthmanic', 'KFGQPC Uthmanic Hafs (মদিনা)'], ['Amiri Quran', 'Amiri Quran'], ['Scheherazade New', 'Scheherazade New'], ['Lateef', 'Lateef'], ['Noto Naskh Arabic', 'Noto Naskh Arabic']];
+const MFONTS = Object.fromEntries(MFONT_LIST.map(([v]) => [v, v])); // সেটিংস পাতার নমুনার জন্য
 const pad3 = n => String(n).padStart(3, '0');
 const audUrl = (f, s, a) => `https://everyayah.com/data/${f}/${pad3(s)}${pad3(a)}.mp3`;
 let MI = null, MJ = {}, PCONF; // mushaf index, পারা ক্যাশ, ছাপা পাতার কনফিগ
@@ -28,7 +34,7 @@ async function mushafPage() {
     <div class="card mctl"><select id="msur">${INDEX.map(s => `<option value="${s.n}">${bn(s.n)}. ${s.bn} — ${s.ar}</option>`).join('')}</select>
       <select id="mjuz">${MI.juz.map((p, i) => `<option value="${i + 1}">পারা ${bn(i + 1)}</option>`).join('')}</select>
       <div class="row mgo"><input type="number" id="gj" min="1" max="30" placeholder="পারা"><input type="number" id="gp" min="1" max="25" placeholder="পাতা"><button class="btn" id="gbtn">যান</button></div>
-      <div class="row"><button class="btn l sm" id="memo">মুখস্থ যাচাই: বন্ধ</button><button class="btn l sm" id="fs">⛶ পূর্ণ স্ক্রিন</button>
+      <div class="row"><button class="btn l sm" id="memo">মুখস্থ যাচাই: বন্ধ</button><button class="btn l sm" id="fs">⛶ পূর্ণ স্ক্রিন</button><button class="btn l sm" id="mfb">🅰 ফন্ট</button>
       <span id="memob" hidden><button class="btn l sm" id="mopen">সব খুলুন</button><button class="btn l sm" id="mclose2">আবার ঢাকুন</button></span></div></div>
     <div class="card player"><button class="pbtn" id="pp">▶</button><button class="rsel" id="rsel"></button>
       <label class="spd"><input type="range" id="spd" min=".5" max="2" step=".05" value="${c.speed}"><b id="spdv"></b></label></div>
@@ -43,7 +49,7 @@ async function mushafPage() {
   $('#fs').onclick = () => { const st = $('#mstage'); st.requestFullscreen?.().then(() => pushLayer(() => document.fullscreenElement && document.exitFullscreen())); };
   $('#nextp').onclick = () => goPage(MP().page + 1, 'L'); $('#prevp').onclick = () => goPage(MP().page - 1, 'R');
   $('#pp').onclick = () => AUD.src && !AUD.paused ? AUD.pause() : (AUD.src && PL.i < PL.q.length ? AUD.play() : playFrom(null));
-  $('#rsel').onclick = reciterPop;
+  $('#rsel').onclick = reciterPop; $('#mfb').onclick = mfontPop;
   $('#spd').oninput = e => { setSpeed(+e.target.value); };
   setSpeed(c.speed, false); updRecBtn();
   // swipe: আঙুল বাম→ডানে টানলে পরের পাতা (কুরআনের মতো), ডান→বামে আগের পাতা
@@ -88,10 +94,10 @@ async function drawPage(dir) {
       const [s] = ws[0];
       if (isSurahStart(lines, ln, s))
         html += `<div class="sbox"><span>সূরা ${INDEX[s - 1].bn}</span><b class="ar">سُورَةُ ${INDEX[s - 1].ar}</b></div>` + (s !== 1 && s !== 9 ? `<div class="ml bism">بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ</div>` : '');
-      html += `<div class="ml${ws.length < 4 ? ' c' : ''}">${ws.map(([s, a, t]) => t === null
-        ? `<span class="mw end" data-k="${s}:${a}"><i>${arNum(a)}</i></span>` : `<span class="mw" data-k="${s}:${a}">${t}</span>`).join('')}</div>`;
+      html += `<div class="ml${ws.length < 4 ? ' c' : ''}"><span class="mfit">${ws.map(([s, a, t]) => t === null
+        ? `<span class="mw end" data-k="${s}:${a}"><i>${arNum(a)}</i></span>` : `<span class="mw" data-k="${s}:${a}">${t}</span>`).join(' ')}</span></div>`;
     }
-    box.innerHTML = `<div class="mpage${memo ? ' memo' : ''}" dir="rtl" style="font-family:'${MFONTS[cfg().mFont] || MFONTS.IndoPak}'">${head}<div class="mlines">${html}</div>${foot}</div>`;
+    box.innerHTML = `<div class="mpage${memo ? ' memo' : ''}" dir="rtl" style="font-family:'${cfg().mf}'">${head}<div class="mlines">${html}</div>${foot}</div>`;
     fitLines(); bindWords();
   }
   if (dir) { box.classList.remove('flipL', 'flipR'); void box.offsetWidth; box.classList.add('flip' + dir); }
@@ -99,9 +105,30 @@ async function drawPage(dir) {
 }
 // সূরার শুরু (আয়াত ১ এর প্রথম শব্দ এই লাইনে)
 const isSurahStart = (lines, ln, s) => { const l = lines.find(x => x[0] === ln)[1]; return l[0][0] === s && l[0][1] === 1 && !lines.some(x => x[0] < ln && x[1].some(w => w[0] === s)); };
-// লাইন চওড়ায় না আঁটলে ফন্ট ছোট করা
-function fitLines() {
-  view.querySelectorAll('.ml').forEach(l => { l.style.fontSize = ''; if (l.scrollWidth > l.clientWidth) l.style.fontSize = (parseFloat(getComputedStyle(l).fontSize) * l.clientWidth / l.scrollWidth * .98) + 'px'; });
+// fit-to-width: শব্দের মাঝে ফাঁক না বাড়িয়ে প্রতি লাইনের ফন্ট-সাইজ + হালকা horizontal scale দিয়ে পুরো চওড়া ভরানো
+async function fitLines() {
+  await document.fonts.ready;
+  view.querySelectorAll('.mlines .ml .mfit').forEach(f => {
+    const l = f.parentElement, W = l.clientWidth; f.style.fontSize = ''; f.style.transform = '';
+    const w = f.offsetWidth; if (!w) return;
+    const r = W / w, fs = parseFloat(getComputedStyle(f).fontSize);
+    if (l.classList.contains('c') || r > 1.5) { if (r < 1) f.style.fontSize = fs * r + 'px'; return; } // ছোট লাইন (সূরার শেষ): মাঝখানে
+    f.style.fontSize = fs * Math.min(r, 1.12) + 'px';
+    f.style.transform = `scaleX(${Math.min(1.15, W / f.offsetWidth)})`;
+  });
+}
+// ফন্ট পপআপ: প্রতিটা ফন্টের কার্ডে নমুনা; চাপলে সাথে সাথে বদল + লেখার আকার
+function mfontPop() {
+  const cur = cfg().mf;
+  openModal(`<h3>কুরআন মাজীদের ফন্ট</h3><div class="msz"><button id="mszm">–</button><input type="range" id="msz" min=".7" max="1.6" step=".05" value="${cfg().mScale}"><button id="mszp">+</button></div>
+    ${MFONT_LIST.map(([v, l]) => `<div class="fcard${v === cur ? ' on' : ''}" data-f="${v}"><small>${l}</small><div style="font-family:'${v}'">بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ<br>اَلۡحَمۡدُ لِلّٰهِ رَبِّ الۡعٰلَمِيۡنَ</div></div>`).join('')}`);
+  const sz = v => { v = Math.max(.7, Math.min(1.6, Math.round(v * 20) / 20)); $('#msz').value = v; setVal(c => c.mScale = v); drawPage(); };
+  $('#msz').oninput = e => sz(+e.target.value);
+  $('#mszm').onclick = () => sz(cfg().mScale - .05); $('#mszp').onclick = () => sz(cfg().mScale + .05);
+  $('#mbody').onclick = e => {
+    const c = e.target.closest('.fcard'); if (!c) return;
+    setVal(x => x.mf = c.dataset.f); document.querySelectorAll('.fcard').forEach(x => x.classList.toggle('on', x === c)); drawPage();
+  };
 }
 function bindWords() {
   const pg = view.querySelector('.mlines'); let t, long = false;
