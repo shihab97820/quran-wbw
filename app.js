@@ -77,8 +77,8 @@ function initFirebase() {
 // রুট: #/ (হোম), #/s/N/A (সূরা), #/quiz, #/quiz/run, #/progress, #/account
 // পপআপ খুললে history.pushState — Back চাপলে আগে পপআপ বন্ধ হয়।
 let modalOpen = false;
-function openModal(html) {
-  $('#mbody').innerHTML = html; $('#modal').hidden = false;
+function openModal(html, cls = '') {
+  $('#mbody').innerHTML = html; $('#modal').hidden = false; $('#modal').className = 'modal ' + cls;
   if (!modalOpen) { modalOpen = true; history.pushState({ modal: 1 }, ''); }
 }
 const closeModal = () => modalOpen && history.back();
@@ -164,9 +164,9 @@ async function surahPage(n, goAyah) {
   view.innerHTML = `<div class="card sh"><div class="ar">${s.ar}</div><div>সূরা ${s.bn}</div>
       <button class="btn l" id="hideBtn">${hidden ? 'অর্থ দেখাও' : 'অর্থ লুকাও'}</button></div>
     <div id="ayahs" class="${hidden ? 'hide' : ''}">${ayahs.map(([a, text, tr, ws]) => `<div class="card ayah" data-a="${a}">
-      <span class="badge">${bn(n)}:${bn(a)}</span><div class="at ar">${text} ﴿${arNum(a)}﴾</div>
-      <div class="words">${ws.map(([id], i) => `<div class="w${S.learned[id] ? ' ln' : ''}" data-w="${id}" data-i="${i}">
-        <input type="checkbox"${S.learned[id] ? ' checked' : ''}><span class="ar">${VOCAB[id][0]}</span><span class="bn">${VOCAB[id][1]}</span></div>`).join('')}</div>
+      <span class="badge">${bn(n)}:${bn(a)}</span><button class="tbtn">তাফসীর</button><div class="at ar">${text} ﴿${arNum(a)}﴾</div>
+      <div class="words">${ws.map((w, i, _, id = w[0]) => `<div class="w${S.learned[id] ? ' ln' : ''}" data-w="${id}" data-i="${i}">
+        <input type="checkbox"${S.learned[id] ? ' checked' : ''}><span class="ar">${VOCAB[id][0]}</span><span class="bn">${w[2] || VOCAB[id][1]}</span></div>`).join('')}</div>
       <p class="tr"><b>অর্থ:</b> ${tr}</p></div>`).join('')}</div>
     <div class="card" style="text-align:center"><h3>📝 কুইজ — সূরা ${s.bn}</h3><button class="btn o" id="sq">▶ কুইজ শুরু করুন</button></div>`;
 
@@ -176,12 +176,14 @@ async function surahPage(n, goAyah) {
     document.querySelectorAll('.w.show').forEach(w => w.classList.remove('show'));
   };
   $('#ayahs').onclick = e => {
+    if (e.target.classList.contains('tbtn')) { const a = +e.target.closest('.ayah').dataset.a; return tafsir(n, a, ayahs.find(x => x[0] === a)[2]); }
     const w = e.target.closest('.w'); if (!w) return;
     const id = +w.dataset.w;
     if (e.target.tagName === 'INPUT') return toggleLearn(id, e.target.checked);
     if ($('#ayahs').classList.contains('hide') && !w.classList.contains('show')) return w.classList.add('show'); // প্রথম ট্যাপে অর্থ দেখাও
     const a = +w.closest('.ayah').dataset.a;
-    wordPopup(id, ayahs.find(x => x[0] === a)[3][+w.dataset.i][1]);
+    const ws = ayahs.find(x => x[0] === a)[3][+w.dataset.i];
+    wordPopup(id, ws[1], ws[2]);
   };
   $('#sq').onclick = () => {
     const ids = [...new Set(ayahs.flatMap(a => a[3].map(w => w[0])))], learned = ids.filter(id => S.learned[id]);
@@ -197,11 +199,25 @@ async function surahPage(n, goAyah) {
 }
 
 // ================= ৮. শব্দের পপআপ (ব্যাকরণ — grammar.js) =================
-async function wordPopup(id, segs) {
-  const lex = await loadLex(), [ar, mean] = VOCAB[id];
+async function wordPopup(id, segs, occMean) {
+  const lex = await loadLex(), ar = VOCAB[id][0], mean = occMean || VOCAB[id][1];
   const btn = () => `<button class="btn ${S.learned[id] ? '' : 'l'}" id="lbtn" style="width:100%;margin-top:12px">${S.learned[id] ? '✓ শিখেছি' : '☐ শিখেছি'}</button>`;
   openModal(`<div class="g-head"><div class="ar">${ar}</div><b>${mean}</b></div>${Grammar.html(segs, lex, ar, mean)}<div id="lb">${btn()}</div>`);
   $('#lb').onclick = () => { toggleLearn(id, !S.learned[id]); $('#lb').innerHTML = btn(); };
+}
+
+// ================= ৮খ. তাফসীর (bottom sheet) =================
+// সোর্স: Quran.com API v4 — Tafsir Ahsanul Bayaan (id 165), না পেলে Abu Bakr Zakaria (id 166)।
+// অনলাইনে লোড হয়; service worker একবার পড়া তাফসীর ক্যাশে রাখে, পরে অফলাইনেও দেখা যায়।
+async function tafsir(s, a, tr) {
+  openModal(`<h3>সূরা ${INDEX[s - 1].bn} — আয়াত ${bn(a)}</h3><p><b>${tr}</b></p><div id="tf" class="tf">লোড হচ্ছে…</div>`, 'sheetb');
+  let txt = '';
+  for (const id of [165, 166]) {
+    try { txt = (await getJSON(`https://api.quran.com/api/v4/tafsirs/${id}/by_ayah/${s}:${a}`)).tafsir.text || ''; } catch { }
+    txt = txt.replace(/<\/(p|h\d|div)>|<br\s*\/?>/g, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+    if (txt) break;
+  }
+  if ($('#tf')) $('#tf').textContent = txt || 'তাফসীর পাওয়া যায়নি (প্রথমবার পড়তে ইন্টারনেট লাগবে)।';
 }
 
 // ================= ৯. কুইজ =================

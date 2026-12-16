@@ -50,13 +50,8 @@ window.Grammar = (() => {
       });
       out += `<div class="g-sec">গঠন</div><div class="g-parts">${parts.join('<i>+</i>')}</div><div class="g-eq">= ${bnMean}</div>`;
     }
-    // মূল অক্ষর ও একই মূলের শব্দ
-    if (f.ROOT) {
-      out += row('মূল অক্ষর', `<span class="ar">${[...f.ROOT].join(' ')}</span>`);
-      const rel = (lex.roots[f.ROOT] || []).filter(r => r[0] !== f.LEM && r[1] !== ar).slice(0, 3);
-      if (rel.length) out += `<div class="g-sec">একই মূলের শব্দ</div>` +
-        rel.map(r => `<div class="g-row"><span class="ar">${r[1]}</span><b>${r[2]}</b></div>`).join('');
-    }
+    // মূল অক্ষর
+    if (f.ROOT) out += row('মূল অক্ষর', `<span class="ar">${[...f.ROOT].join(' ')}</span>`);
     if (stem.pos === 'V') {
       const asp = f.tags.find(t => ASPECT[t]) || 'PERF';
       out += row('এই রূপ', [ASPECT[asp], PERSON[f.per], GEN[f.gen], NUM[f.num]].filter(Boolean).join(' • '));
@@ -64,6 +59,9 @@ window.Grammar = (() => {
       out += `<table class="g-tab"><tr><th>রূপ</th><th>আরবি</th><th>অর্থ</th></tr>` +
         ['PERF', 'IMPF', 'IMPV'].map(k => `<tr${k === asp ? ' class="cur"' : ''}><td>${ASPECT[k]}</td>` +
           (v[k] ? `<td class="ar">${v[k][0]}</td><td>${v[k][1]}</td>` : `<td>—</td><td>—</td>`) + '</tr>').join('') + '</table>';
+      // কুরআনে বেশি আসা রূপ (corpus থেকে গোনা, build_data.py)
+      if (v.top) out += `<div class="g-sec">কুরআনে বেশি আসা রূপ</div>` +
+        v.top.map(([a, b]) => `<div class="g-top"><span class="ar">${a}</span><b>${b}</b></div>`).join('');
     } else if (stem.pos === 'N') {
       if (f.num) out += row('বচন', NUM[f.num]);
       if (f.gen) out += row('লিঙ্গ', GEN[f.gen]);

@@ -71,3 +71,9 @@ input[type=text],input[type=email],input[type=password],input[type=search],selec
 #upd .sheet{text-align:center}
 @media(max-width:900px){.grid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.types{grid-template-columns:1fr 1fr}.ayah .at{font-size:1.6rem}}
+/* তাফসীর বাটন ও bottom sheet, বেশি আসা রূপ */
+.ayah{position:relative}.tbtn{position:absolute;top:10px;right:10px;background:var(--lg);color:var(--g);border:1px solid #9fd3ae;border-radius:8px;padding:3px 10px;font-size:.85rem}
+.modal.sheetb{align-items:flex-end;padding:0}.modal.sheetb .sheet{max-width:760px;max-height:82vh;border-radius:16px 16px 0 0}
+.tf{white-space:pre-line;line-height:1.8}
+.g-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #eee}
+.g-top .ar{font-size:1.5rem}.g-top b{color:#6f42c1;font-weight:600}

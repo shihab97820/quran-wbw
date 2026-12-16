@@ -16,7 +16,7 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys()
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.pathname.endsWith('version.json')) return; // version.json সবসময় নেট থেকে
-  const ext = /fonts\.(googleapis|gstatic)\.com|gstatic\.com\/firebasejs/.test(u.href);
+  const ext = /fonts\.(googleapis|gstatic)\.com|gstatic\.com\/firebasejs|api\.quran\.com\/api\/v4\/tafsirs/.test(u.href);
   if (u.origin !== location.origin && !ext) return; // Firestore/Auth কল ক্যাশ হবে না
   if (e.request.mode === 'navigate') return e.respondWith(caches.match('index.html').then(r => r || fetch(e.request)));
   e.respondWith(caches.match(e.request, { ignoreSearch: !ext }).then(r => r || fetch(e.request).then(res => {
