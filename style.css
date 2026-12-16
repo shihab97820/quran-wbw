@@ -205,3 +205,4 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .fcard{border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin-bottom:8px;cursor:pointer;background:#fffaf0}
 .fcard.on{border:2px solid var(--gold);background:#fbf3df}.fcard small{color:var(--mu)}
 .fcard div{direction:rtl;text-align:center;font-size:1.6rem;line-height:1.8;color:#13302e}
+.mfit{-webkit-text-stroke:.02em currentColor}.mw.end i{font-size:.62em;border-width:2px}

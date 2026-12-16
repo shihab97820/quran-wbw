@@ -112,6 +112,7 @@ async function fitLines() {
     const l = f.parentElement, W = l.clientWidth; f.style.fontSize = ''; f.style.transform = '';
     const w = f.offsetWidth; if (!w) return;
     const r = W / w, fs = parseFloat(getComputedStyle(f).fontSize);
+    if (MP().page <= 2 && !l.classList.contains('bism')) { f.style.fontSize = fs * Math.min(r, 2.2) + 'px'; f.style.transform = `scaleX(${Math.min(1.15, W / f.offsetWidth)})`; return; } // প্রথম দুই পাতা: বড় লেখায় লাইন ভরানো
     if (l.classList.contains('c') || r > 1.5) { if (r < 1) f.style.fontSize = fs * r + 'px'; return; } // ছোট লাইন (সূরার শেষ): মাঝখানে
     f.style.fontSize = fs * Math.min(r, 1.12) + 'px';
     f.style.transform = `scaleX(${Math.min(1.15, W / f.offsetWidth)})`;
