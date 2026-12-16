@@ -191,3 +191,5 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 @keyframes flipL{from{transform:perspective(900px) rotateY(-25deg);opacity:.3;transform-origin:left}to{transform:none;opacity:1}}
 @keyframes flipR{from{transform:perspective(900px) rotateY(25deg);opacity:.3;transform-origin:right}to{transform:none;opacity:1}}
 .modal.mini{align-items:center}.modal.mini .sheet{max-width:300px}
+.bottom a{white-space:nowrap;font-size:.66rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:759px){.marr{width:34px;height:34px;font-size:1.4rem;opacity:.7;top:auto;bottom:-14px}.marr.l{left:6px}.marr.r{right:6px}.mstage{margin-bottom:26px}}
