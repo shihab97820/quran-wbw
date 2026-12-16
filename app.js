@@ -44,9 +44,13 @@ function toggleLearn(id, on) {
 }
 
 // ভুলের তালিকা: ভুল হলে যোগ, পরপর ৩ বার সঠিক হলে বাদ
+// সেটিং চালু থাকলে কুইজে পরপর ২ বার ভুল হলে টিক উঠে যায় (S.miss = পরপর ভুলের সংখ্যা)
 function markAnswer(id, ok) {
-  if (!ok) S.wrong[id] = 0;
-  else if (id in S.wrong && ++S.wrong[id] >= 3) delete S.wrong[id];
+  S.miss = S.miss || {};
+  if (!ok) {
+    S.wrong[id] = 0; S.miss[id] = (S.miss[id] || 0) + 1;
+    if (cfg().untick && S.miss[id] >= 2 && S.learned[id]) { delete S.miss[id]; toggleLearn(id, false); }
+  } else { delete S.miss[id]; if (id in S.wrong && ++S.wrong[id] >= 3) delete S.wrong[id]; }
 }
 
 // Firebase চালু (কনফিগ থাকলে)
@@ -65,6 +69,7 @@ function initFirebase() {
         firstSnap = false;
         if (R) for (const k of ['learned', 'srs', 'wrong']) S[k] = Object.assign({}, S[k], R[k]);
         if (R && !S.last) S.last = R.last;
+        if (R && R.set) S.set = R.set; // সেটিং ক্লাউড থেকে
         save(); push(); render(); return;
       }
       if (R && R.upd > S.upd) { S = R; localStorage.setItem('qwbw', JSON.stringify(S)); render(); }
@@ -90,13 +95,15 @@ addEventListener('hashchange', render);
 async function render() {
   if (!INDEX.length) return;
   const p = location.hash.slice(2).split('/');
-  const tab = { s: 'home', '': 'home', quiz: 'quiz', progress: 'progress', account: 'account' }[p[0]] || 'home';
+  applySettings();
+  const tab = { s: 'home', '': 'home', quiz: 'quiz', progress: 'progress', settings: 'settings', account: 'account' }[p[0]] || 'home';
   document.querySelectorAll('.bottom a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
   $('#title').textContent = 'শব্দে শব্দে কুরআন';
   if (p[0] === 's') return surahPage(+p[1], +p[2] || 0);
   if (p[0] === 'quiz') return p[1] === 'run' ? quizRun() : quizSetup();
   if (p[0] === 'progress') return progressPage();
   if (p[0] === 'account') return accountPage();
+  if (p[0] === 'settings') return settingsPage();
   homePage();
 }
 
@@ -106,8 +113,8 @@ const surahLearned = s => s.w.reduce((c, id) => c + (S.learned[id] ? 1 : 0), 0);
 
 function homePage() {
   const last = S.last && INDEX[S.last.s - 1];
-  view.innerHTML = `<div id="rev"></div>
-    ${last ? `<a class="resume card" href="#/s/${S.last.s}/${S.last.a}">▶ আবার শুরু করুন — সূরা ${last.bn}, আয়াত ${bn(S.last.a)}</a>` : ''}
+  view.innerHTML = `${last ? `<a class="resume card" href="#/s/${S.last.s}/${S.last.a}"><b>▶ চালিয়ে যান</b><span>সূরা ${last.bn} • আয়াত ${bn(S.last.a)}</span></a>` : ''}
+    <div id="rev"></div>
     <div class="card"><input type="search" id="q" placeholder="সূরার নাম বা নম্বর খুঁজুন"></div>
     <div class="grid" id="list"></div>`;
   const list = $('#list'), draw = q => {
@@ -115,7 +122,7 @@ function homePage() {
       const l = surahLearned(s), t = s.w.length;
       return `<a class="card" href="#/s/${s.n}" style="text-decoration:none;color:inherit">
         <div class="sc"><div class="num">${bn(s.n)}</div><div class="nm"><b>${s.bn}</b><span class="muted">${s.m} • ${s.t} • ${bn(s.a)} আয়াত</span></div><div class="ar">${s.ar}</div></div>
-        <div class="bar"><i style="width:${l / t * 100}%"></i></div><div class="muted">${bn(t)}টার মধ্যে ${bn(l)}টা শব্দ শেখা</div></a>`;
+        <div class="pg"><div class="bar"><i style="width:${l / t * 100}%"></i></div><b>${bn(Math.round(l / t * 100))}%</b></div><div class="muted">${bn(t)}টার মধ্যে ${bn(l)}টা শব্দ শেখা</div></a>`;
     }).join('');
   };
   $('#q').oninput = e => draw(e.target.value.trim());
@@ -125,8 +132,15 @@ function homePage() {
 
 function revision() {
   const box = $('#rev'); if (!box) return;
-  if (!REV) REV = { q: shuffle(Object.keys(S.srs).filter(id => S.srs[id][1] <= Date.now()).map(Number)) };
-  if (!REV.q.length) { box.innerHTML = `<div class="card rev done">আজকের রিভিশন শেষ ✓</div>`; return; }
+  const due = () => Object.keys(S.srs).filter(id => S.srs[id][1] <= Date.now()).map(Number);
+  if (!REV) REV = { q: shuffle(due()).slice(0, cfg().per) };
+  if (!REV.q.length) {
+    const more = due().length;
+    box.innerHTML = more ? `<div class="card rev done">এই সেশন শেষ ✓ <button class="btn" id="rmore" style="margin-left:8px">আরো ${bn(Math.min(more, cfg().per))}টা</button></div>`
+      : `<div class="card rev done">আজকের রিভিশন শেষ ✓</div>`;
+    if (more) $('#rmore').onclick = () => { REV = null; revision(); };
+    return;
+  }
   const id = REV.q[0], [ar, mean] = VOCAB[id];
   const opts = shuffle([mean, ...distractors(id, 3)]);
   box.innerHTML = `<div class="card rev"><h3>আজকের রিভিশন <span class="muted">(বাকি ${bn(REV.q.length)}টি)</span></h3>
@@ -161,14 +175,21 @@ async function surahPage(n, goAyah) {
   if (!location.hash.startsWith(`#/s/${n}`)) return;
   $('#title').textContent = 'সূরা ' + s.bn;
   const hidden = localStorage.getItem('hideMean') === '1';
+  // অংশ ভাগ: ২০ আয়াতের কম হলে পুরো সূরা একটাই; নইলে প্রতি রুকু শেষে (রুকু না থাকলে প্রতি ১০ আয়াত)
+  const short = ayahs.length < 20, start = [0];
+  const secEnd = i => i === ayahs.length - 1 || (!short && (ayahs[i][4] ? ayahs[i][4] !== ayahs[i + 1][4] : (i + 1) % 10 === 0));
+  const quizCard = i => {
+    const from = start[start.length - 1]; start.push(i + 1);
+    const label = short ? `সূরা ${s.bn}` : `আয়াত ${bn(ayahs[from][0])}–${bn(ayahs[i][0])}`;
+    return `<div class="card qcard"><h3>📝 কুইজ — ${label}</h3><button class="btn o sq" data-f="${from}" data-t="${i}">▶ কুইজ শুরু করুন</button></div>`;
+  };
   view.innerHTML = `<div class="card sh"><div class="ar">${s.ar}</div><div>সূরা ${s.bn}</div>
       <button class="btn l" id="hideBtn">${hidden ? 'অর্থ দেখাও' : 'অর্থ লুকাও'}</button></div>
-    <div id="ayahs" class="${hidden ? 'hide' : ''}">${ayahs.map(([a, text, tr, ws]) => `<div class="card ayah" data-a="${a}">
+    <div id="ayahs" class="${hidden ? 'hide' : ''}">${ayahs.map(([a, text, tr, ws], i) => `<div class="card ayah" data-a="${a}">
       <span class="badge">${bn(n)}:${bn(a)}</span><button class="tbtn">তাফসীর</button><div class="at ar">${text} ﴿${arNum(a)}﴾</div>
       <div class="words">${ws.map((w, i, _, id = w[0]) => `<div class="w${S.learned[id] ? ' ln' : ''}" data-w="${id}" data-i="${i}">
         <input type="checkbox"${S.learned[id] ? ' checked' : ''}><span class="ar">${VOCAB[id][0]}</span><span class="bn">${w[2] || VOCAB[id][1]}</span></div>`).join('')}</div>
-      <p class="tr"><b>অর্থ:</b> ${tr}</p></div>`).join('')}</div>
-    <div class="card" style="text-align:center"><h3>📝 কুইজ — সূরা ${s.bn}</h3><button class="btn o" id="sq">▶ কুইজ শুরু করুন</button></div>`;
+      <p class="tr"><b>অর্থ:</b> ${tr}</p></div>${secEnd(i) ? quizCard(i) : ''}`).join('')}</div>`;
 
   $('#hideBtn').onclick = e => {
     const h = $('#ayahs').classList.toggle('hide');
@@ -176,18 +197,18 @@ async function surahPage(n, goAyah) {
     document.querySelectorAll('.w.show').forEach(w => w.classList.remove('show'));
   };
   $('#ayahs').onclick = e => {
+    if (e.target.classList.contains('sq')) { // এই অংশের টিক দেওয়া শব্দ, না থাকলে অংশের সব শব্দ
+      const ids = [...new Set(ayahs.slice(+e.target.dataset.f, +e.target.dataset.t + 1).flatMap(a => a[3].map(w => w[0])))], learned = ids.filter(id => S.learned[id]);
+      return startQuiz(learned.length ? learned : ids, 'mix');
+    }
     if (e.target.classList.contains('tbtn')) { const a = +e.target.closest('.ayah').dataset.a; return tafsir(n, a, ayahs.find(x => x[0] === a)[2]); }
     const w = e.target.closest('.w'); if (!w) return;
     const id = +w.dataset.w;
     if (e.target.tagName === 'INPUT') return toggleLearn(id, e.target.checked);
-    if ($('#ayahs').classList.contains('hide') && !w.classList.contains('show')) return w.classList.add('show'); // প্রথম ট্যাপে অর্থ দেখাও
+    if (($('#ayahs').classList.contains('hide') || (cfg().hideLn && w.classList.contains('ln'))) && !w.classList.contains('show')) return w.classList.add('show'); // প্রথম ট্যাপে অর্থ দেখাও
     const a = +w.closest('.ayah').dataset.a;
     const ws = ayahs.find(x => x[0] === a)[3][+w.dataset.i];
     wordPopup(id, ws[1], ws[2], n, a);
-  };
-  $('#sq').onclick = () => {
-    const ids = [...new Set(ayahs.flatMap(a => a[3].map(w => w[0])))], learned = ids.filter(id => S.learned[id]);
-    startQuiz(learned.length ? learned : ids, 'mix');
   };
   // শেষ পড়া আয়াত মনে রাখা
   const obs = new IntersectionObserver(es => es.forEach(e => {
@@ -261,10 +282,11 @@ function quizSetup() {
   view.innerHTML = `<div class="card"><h3>কোন শব্দ দিয়ে?</h3>
     <select id="src"><option value="all">সব শেখা শব্দ (${bn(learnedN)}টি)</option><option value="wrong">শুধু ভুলগুলো (${bn(wrongN)}টি)</option>
     ${INDEX.map(s => `<option value="${s.n}">সূরা ${bn(s.n)}. ${s.bn} (${bn(surahLearned(s))}টি শেখা)</option>`).join('')}</select>
-    <h3>কুইজের ধরন</h3><div class="types">${Object.entries(QTYPES).map(([k, v]) => `<button data-t="${k}" class="${QSET.type === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+    <h3>কুইজের ধরন</h3><div class="types">${Object.entries(QTYPES).filter(([k]) => k === 'mix' || cfg().types.includes(k)).map(([k, v]) => `<button data-t="${k}" class="${QSET.type === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <button class="btn o" id="go" style="width:100%">▶ কুইজ শুরু করুন</button><p id="qerr" class="muted"></p></div>
     ${wrongN ? `<div class="card"><h3>ভুলের তালিকা</h3>${Object.keys(S.wrong).map(id => `<div class="li"><span class="ar">${VOCAB[id][0]}</span><span>${VOCAB[id][1]}</span></div>`).join('')}</div>` : ''}`;
   $('#src').value = QSET.src;
+  if (QSET.type !== 'mix' && !cfg().types.includes(QSET.type)) QSET.type = 'mix';
   document.querySelectorAll('.types button').forEach(b => b.onclick = () => {
     QSET.type = b.dataset.t; document.querySelectorAll('.types button').forEach(x => x.classList.toggle('on', x === b));
   });
@@ -278,16 +300,25 @@ function quizSetup() {
 }
 
 function startQuiz(ids, type) {
-  // ভুলের তালিকার শব্দ বেশি আসবে: সেগুলো আগে, বাকিগুলো এলোমেলো
-  const pool = [...shuffle(ids.filter(id => id in S.wrong)), ...shuffle(ids.filter(id => !(id in S.wrong)))];
-  const qs = [];
-  for (let i = 0; qs.length < Math.min(10, pool.length); i++) {
-    const t = type === 'mix' ? shuffle(['mean', 'ar', 'match', 'tf', 'recall'])[0] : type;
-    if (t === 'match') { if (pool.length < 5) { if (type === 'match') return alert('জোড়া মেলাতে অন্তত ৫টা শব্দ লাগবে।'); continue; } qs.push({ t, ids: shuffle(pool).slice(0, 5) }); }
-    else qs.push({ t, id: pool[qs.length % pool.length] });
-  }
-  Q = { qs, i: 0, score: 0, wrong: [] };
+  if (type === 'match' && ids.length < 5) return alert('জোড়া মেলাতে অন্তত ৫টা শব্দ লাগবে।');
+  const due = id => S.srs[id] && S.srs[id][1] <= Date.now();
+  const pool = [...shuffle(ids.filter(id => id in S.wrong)), ...shuffle(ids.filter(id => !(id in S.wrong) && due(id))),
+    ...shuffle(ids.filter(id => !(id in S.wrong) && !due(id)))];
+  Q = { pool, type, off: 0 };
+  makeBatch();
   location.hash = '#/quiz/run';
+}
+// পরের সেশন: pool থেকে সেটিংসের সংখ্যক শব্দ
+function makeBatch() {
+  const per = cfg().per, types = cfg().types, pool = Q.pool;
+  if (Q.off >= pool.length) { Q.off = 0; Q.pool = shuffle(pool); }
+  const batch = Q.pool.slice(Q.off, Q.off + per);
+  Q.qs = batch.map(id => {
+    let t = Q.type === 'mix' ? shuffle(types)[0] : Q.type;
+    if (t === 'match' && pool.length < 5) t = types.find(x => x !== 'match') || 'mean';
+    return t === 'match' ? { t, ids: [id, ...shuffle(pool.filter(x => x !== id)).slice(0, 4)] } : { t, id };
+  });
+  Object.assign(Q, { i: 0, score: 0, wrong: [] });
 }
 
 function quizRun() {
@@ -357,9 +388,9 @@ function quizResult() {
   const n = Q.qs.length, wr = [...new Set(Q.wrong)];
   view.innerHTML = `<div class="card stat"><h3>ফলাফল</h3><div class="n">${bn(Q.score)}/${bn(n)}</div>
     <p>${Q.score === n ? 'চমৎকার! সব সঠিক 🎉' : 'আরও অনুশীলন করুন'}</p>
-    <div class="row" style="justify-content:center"><button class="btn o" id="again">আবার</button><a class="btn l" href="#/quiz" style="text-decoration:none">কুইজ পাতা</a></div></div>
+    <div class="row" style="justify-content:center"><button class="btn o" id="again">আরো ${bn(cfg().per)}টা</button><a class="btn l" href="#/quiz" style="text-decoration:none">কুইজ পাতা</a></div></div>
     ${wr.length ? `<div class="card"><h3>ভুলগুলো</h3>${wr.map(id => `<div class="li"><span class="ar">${VOCAB[id][0]}</span><span>${VOCAB[id][1]}</span></div>`).join('')}</div>` : ''}`;
-  $('#again').onclick = () => { Q.qs = shuffle(Q.qs); Q.i = 0; Q.score = 0; Q.wrong = []; quizRun(); };
+  $('#again').onclick = () => { Q.off += cfg().per; makeBatch(); quizRun(); };
 }
 
 // ================= ১০. অগ্রগতি =================

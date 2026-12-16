@@ -128,7 +128,7 @@ def main():
                     asp = 'IMPV' if 'IMPV' in f else 'IMPF' if 'IMPF' in f else 'PERF'
                     pref = ('2MS' if asp == 'IMPV' else '3MS') in f   # পছন্দ: ৩য় পুরুষ একবচন
                     vforms[(lem, asp)][k] += 10 if pref and len(m) == 1 else 1
-            ayahs.append([v['verse_number'], v['text_uthmani'], MK[(n, v['verse_number'])], ws])
+            ayahs.append([v['verse_number'], v['text_uthmani'], MK[(n, v['verse_number'])], ws, v['ruku_number']])
         with open(os.path.join(OUT, 's', f'{n}.json'), 'w', encoding='utf-8') as fp:
             json.dump(ayahs, fp, ensure_ascii=False, separators=(',', ':'))
         index.append({'n': n, 'ar': ch['name_arabic'], 'bn': BN_NAMES[n - 1], 'm': ch['translated_name']['name'],

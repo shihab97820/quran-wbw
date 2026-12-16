@@ -2,7 +2,7 @@
    ইউজারের প্রগ্রেস এখানে থাকে না (localStorage/Firestore), তাই আপডেটে কিছু মোছে না। */
 const V = new URL(location).searchParams.get('v') || '0';
 const CACHE = 'qwbw-' + V, EXT = 'qwbw-ext'; // EXT: ফন্ট ও Firebase CDN
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'grammar.js', 'manifest.json',
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'grammar.js', 'settings.js', 'fonts/UthmanicHafs.woff2', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'data/index.json', 'data/vocab.json', 'data/lex.json'];
 
 self.addEventListener('install', e => {
