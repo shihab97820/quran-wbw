@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
   // ছাপা পাতার ছবি: আলাদা স্থায়ী ক্যাশ (আপডেটে মোছে না), একবার দেখা পাতা অফলাইনে
   if (u.origin === location.origin && u.pathname.includes('/pages/') && u.pathname.endsWith('.webp'))
     return e.respondWith(caches.open('qwbw-pages').then(c => c.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
-  const ext = /fonts\.(googleapis|gstatic)\.com|gstatic\.com\/firebasejs|api\.quran\.com\/api\/v4\/tafsirs/.test(u.href);
+  const ext = /fonts\.(googleapis|gstatic)\.com|gstatic\.com\/firebasejs|api\.quran\.com\/api\/v4\/tafsirs|api\.quran\.com\/api\/v4\/quran\/translations/.test(u.href);
   if (u.origin !== location.origin && !ext) return; // Firestore/Auth কল ক্যাশ হবে না
   if (e.request.mode === 'navigate') return e.respondWith(caches.match('index.html').then(r => r || fetch(e.request)));
   e.respondWith(caches.match(e.request, { ignoreSearch: !ext }).then(r => r || fetch(e.request).then(res => {

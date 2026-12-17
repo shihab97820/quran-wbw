@@ -231,3 +231,23 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .mstage.imgm .marr.l{left:10px}.mstage.imgm .marr.r{right:10px}
 @media(min-width:901px){.mstage.imgm .book{height:calc(100dvh - 160px)}}
 .book .pg img{image-rendering:auto}
+/* আয়াতের নিচের ট্যাব */
+.ayah .at{line-height:var(--lh,2.4);word-spacing:var(--ws,0)}
+.atabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.atabs button{border:1px solid var(--bd);background:#fff;color:var(--g);border-radius:20px;padding:5px 14px;font-size:.9rem}
+.atabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.tsel{width:100%;margin-top:10px}
+.pcard{margin-top:10px;border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:#fff}
+.ph{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,#0d4d4d,#1a7a6e);color:#fff;padding:8px 14px}
+.pb{padding:10px 12px}
+.wt{width:100%;border-collapse:collapse;font-size:.95rem}.wt th{background:#eef4f2;color:var(--g);font-weight:600}
+.wt th,.wt td{border:1px solid #e8eeec;padding:6px 8px;text-align:center}.wt td:last-child{text-align:left}
+.wt td.ar{font-size:1.5rem;cursor:pointer;color:var(--g)}.wt .nt{color:var(--mu);font-size:.8rem}
+.vcard{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.vh{display:flex;justify-content:space-between;align-items:center}.vh .ar{font-size:1.6rem;color:var(--g)}
+.vforms{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.vforms div{background:var(--cr);border-radius:8px;padding:4px}.vforms div.cur{background:#d9eee6;outline:1.5px solid var(--g2)}
+.vforms small{display:block;color:var(--mu)}.vforms b{display:block;font-size:1.3rem;font-weight:400}.vforms span{font-size:.8rem}
+.pcard .tf{font-family:'Noto Serif Bengali','Tiro Bangla',serif;line-height:1.9;white-space:pre-line}
+.pcard .tf .ari{font-family:var(--ar-font,'Amiri Quran'),serif;font-size:1.35em}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fgrid .fcard{text-align:center;margin:0}.fgrid .fcard div{font-size:1.8rem}

@@ -81,11 +81,36 @@ window.Grammar = (() => {
     } else if (stem.pos === 'N' && f.LEM && lex.nouns) out += nounGrid(lex, f.LEM, f.gen, num);
     return out;
   }
+  // শব্দার্থ টেবিলের ছোট নোট (বহুবচন/দ্বিবচন/স্ত্রীলিঙ্গ/ইশারা/না-বোধক) — corpus morphology থেকে
+  function note(segs, lex) {
+    if (!segs || !segs.length) return '';
+    const S = segs.map(([form, pos, feat]) => ({ form, pos, f: parse(feat) }));
+    const st = S.find(x => !x.f.tags.includes('PREF') && !x.f.tags.includes('SUFF')) || S[0], f = st.f, t = f.tags;
+    if (t.includes('DEM')) return S.some(x => x.f.tags.includes('DIST') || x.f.tags.includes('ADDR')) ? '[দূরত্ব বুঝাতে ইশারা]' : '[কাছের কিছু বুঝাতে ইশারা]';
+    if (t.includes('NEG')) return '[না-বোধক]';
+    if (t.includes('PRO')) return '[নিষেধ বুঝাতে]';
+    if (st.pos !== 'N' || t.includes('PRON') || t.includes('PN')) return '';
+    if (f.num === 'P') { const one = ((lex.nouns || {})[f.LEM] || {})[(f.gen || 'M') + 'S']; return `(${one ? one[0] : f.LEM} এর বহুবচন)`; }
+    if (f.num === 'D') return '(দ্বিবচন)';
+    if (f.gen === 'F') return '(স্ত্রীলিঙ্গ)';
+    return '';
+  }
+  // ক্রিয়া বিশ্লেষণ কার্ড: অর্থ, এক লাইনে পরিচয় ("অতীত কাল • সে (পুরুষ) • একবচন"), তিন রূপ এক সারিতে
+  function verbCard(segs, lex, ar, mean) {
+    const S = (segs || []).map(([form, pos, feat]) => ({ form, pos, f: parse(feat) }));
+    const st = S.find(x => !x.f.tags.includes('PREF') && !x.f.tags.includes('SUFF'));
+    if (!st || st.pos !== 'V') return '';
+    const f = st.f, asp = f.tags.find(t => TENSE[t]) || 'PERF', who = f.per && WHO[f.per + (f.num || 'S')];
+    const intro = [TENSE[asp], f.tags.includes('PASS') && 'কর্মবাচ্য', who && who + (f.gen ? ` (${GEN[f.gen]})` : ''), NUM[f.num || 'S']].filter(Boolean).join(' • ');
+    const v = lex.verbs[f.LEM] || {};
+    return `<div class="vcard"><div class="vh"><span class="ar">${ar}</span><b>${mean}</b></div><p class="g-intro">${intro}</p>
+      <div class="vforms">${['PERF', 'IMPF', 'IMPV'].map(k => `<div${k === asp ? ' class="cur"' : ''}><small>${{ PERF: 'অতীত', IMPF: 'বর্তমান/ভবিষ্যৎ', IMPV: 'আদেশ' }[k]}</small>${v[k] ? `<b class="ar">${v[k][0]}</b><span>${v[k][1]}</span>` : '<b>—</b>'}</div>`).join('')}</div></div>`;
+  }
   // ট্যাব বদল
   function tab(btn, a) {
     const box = btn.closest('#mbody');
     box.querySelectorAll('.g-tabs button').forEach(b => b.classList.toggle('on', b === btn));
     box.querySelectorAll('.g-grid[data-a]').forEach(t => t.hidden = t.dataset.a !== a);
   }
-  return { html, tab };
+  return { html, tab, note, verbCard };
 })();
