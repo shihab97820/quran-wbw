@@ -196,7 +196,6 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .bottom a span{display:block;white-space:normal;line-height:1.1;font-size:.64rem;min-height:2.2em}.bottom a{text-overflow:clip}
 /* কুরআন মাজীদ: ঘন লেখা (fit-to-width, ফাঁক বাড়ানো নেই) */
 @font-face{font-family:'PDMS Saleem';src:url(fonts/PDMS_Saleem.ttf) format('truetype');font-display:swap}
-@font-face{font-family:'Me Quran';src:url(fonts/MeQuran.woff2) format('woff2');font-display:swap}
 .ml{justify-content:center;line-height:1.75;border-bottom:1px solid #c9a24d22;overflow:hidden}
 .mfit{display:inline-block;white-space:nowrap;word-spacing:normal;transform-origin:center;-webkit-text-stroke:.012em currentColor;color:#13302e}
 .mw.end i{min-width:1.05em;height:1.05em;font-size:.5em;border-width:1.5px;margin:0 .05em;vertical-align:.35em;-webkit-text-stroke:0}

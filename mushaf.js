@@ -14,7 +14,7 @@ const RECITERS = [['Alafasy_128kbps', 'মিশারি রাশিদ আল
 //  PDMS Saleem QuranFont: PDMS/quran.mursil.com এর ফ্রিওয়্যার (কপি: github.com/rizaumami/quran-epub)
 //  IndoPak Nastaleeq ও Me Quran: QUL/Quran.com (github.com/quran/quran.com-frontend-next)
 //  KFGQPC Uthmanic Hafs: King Fahd Complex; Amiri Quran, Scheherazade New, Lateef, Noto Naskh Arabic: Google Fonts (OFL)
-const MFONT_LIST = [['PDMS Saleem', 'PDMS Saleem (হাফেজি)'], ['IndoPak Nastaleeq', 'IndoPak Nastaleeq (QUL)'], ['Me Quran', 'Me Quran'],
+const MFONT_LIST = [['PDMS Saleem', 'PDMS Saleem (হাফেজি)'], ['IndoPak Nastaleeq', 'IndoPak Nastaleeq (QUL)'],
   ['KFGQPC Uthmanic', 'KFGQPC Uthmanic Hafs (মদিনা)'], ['Amiri Quran', 'Amiri Quran'], ['Scheherazade New', 'Scheherazade New'], ['Lateef', 'Lateef'], ['Noto Naskh Arabic', 'Noto Naskh Arabic']];
 const MFONTS = Object.fromEntries(MFONT_LIST.map(([v]) => [v, v])); // সেটিংস পাতার নমুনার জন্য
 const pad3 = n => String(n).padStart(3, '0');
