@@ -38,7 +38,35 @@ function save(sync = true) {
   localStorage.setItem('qwbw', JSON.stringify(S));
   if (sync && db && user) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); }
 }
-const push = () => stateDoc().set({ d: JSON.stringify(S), upd: S.upd });
+// ক্লাউডে লেখা: অবস্থা দেখায় (চলছে / হয়েছে / অফলাইন / সমস্যা) — আগে এরর চুপচাপ হারিয়ে যেত
+function push() {
+  if (!db || !user) return;
+  setSync(navigator.onLine ? 'busy' : 'off');
+  stateDoc().set({ d: JSON.stringify(S), upd: S.upd }).then(syncDone).catch(syncErr);
+}
+// ---- সিঙ্কের অবস্থা: অ্যাকাউন্ট পাতা + হেডারের বিন্দু ----
+let SYNC = { st: 'none', msg: '' };
+const syncDone = () => { localStorage.setItem('syncAt', Date.now()); setSync('ok'); };
+function syncErr(e) {
+  console.warn('sync', e);
+  const c = e && e.code || '';
+  if (c === 'unavailable' || !navigator.onLine) return setSync('off');
+  setSync('err', c === 'permission-denied' ? 'অনুমতি নেই — Firebase এর Firestore rules এ quranApp এর নিয়ম বসানো হয়নি বা Publish হয়নি।'
+    : c === 'unauthenticated' ? 'লগইন মেয়াদ শেষ — আবার লগইন করুন।' : 'সিঙ্ক করা যায়নি (' + (c || e.message || 'অজানা') + ')।');
+}
+function setSync(st, msg = '') {
+  SYNC = { st, msg };
+  const d = $('#sdot'); if (d) { d.className = 'sdot ' + (user ? st : 'none'); d.title = { ok: 'সিঙ্ক ঠিক আছে', busy: 'সিঙ্ক হচ্ছে', err: 'সিঙ্কে সমস্যা', off: 'অফলাইন' }[st] || ''; }
+  if ($('#syncSt')) $('#syncSt').innerHTML = syncHtml(), $('#sretry') && ($('#sretry').onclick = () => { firstSnap = true; listen(); push(); });
+}
+function syncHtml() {
+  const t = +localStorage.getItem('syncAt'), tm = t ? bn(new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : '';
+  return { busy: '<span class="spin1"></span> সিঙ্ক হচ্ছে...', ok: `<b class="okc">✓</b> সিঙ্ক হয়েছে${tm ? ' • ' + tm : ''}`,
+    off: '<b class="offc">●</b> অফলাইন — নেট এলে সিঙ্ক হবে', none: 'সিঙ্ক শুরু হচ্ছে...',
+    err: `<b class="errc">✕</b> ${SYNC.msg}<br><button class="btn sm" id="sretry">আবার চেষ্টা করুন</button>` }[SYNC.st];
+}
+addEventListener('offline', () => user && setSync('off'));
+addEventListener('online', () => user && push());
 
 function toggleLearn(id, on) {
   if (on) { S.learned[id] = 1; S.srs[id] = S.srs[id] || [0, Date.now() + DAY]; }
@@ -63,13 +91,17 @@ function initFirebase() {
   firebase.initializeApp(FIREBASE_CONFIG);
   db = firebase.firestore();
   db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); // অফলাইন persistence
-  let unsub = null;
   firebase.auth().onAuthStateChanged(u => {
-    user = u; firstSnap = true; if (unsub) unsub(), unsub = null;
-    if (u) unsub = stateDoc().onSnapshot({ includeMetadataChanges: true }, snap => {
-      if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) { // সার্ভারের সাথে মিলেছে → শেষ সিঙ্কের সময়
-        localStorage.setItem('syncAt', Date.now()); if ($('#syncAt')) $('#syncAt').textContent = syncText();
-      }
+    user = u; firstSnap = true; listen(); setSync(u ? (navigator.onLine ? 'busy' : 'off') : 'none');
+    if (location.hash.startsWith('#/account')) render();
+  });
+}
+let unsub = null;
+function listen() { // নিজের ডকুমেন্ট শোনা: অন্য ডিভাইসের বদল এখানে আসে
+  if (unsub) unsub(), unsub = null;
+  if (!user) return;
+  unsub = stateDoc().onSnapshot({ includeMetadataChanges: true }, snap => {
+      if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) syncDone(); // সার্ভারের সাথে মিলেছে
       if (snap.metadata.hasPendingWrites) return;
       if (!snap.exists && snap.metadata.fromCache) return; // সার্ভারের উত্তরের অপেক্ষা
       const R = snap.exists ? JSON.parse(snap.data().d) : null;
@@ -81,9 +113,7 @@ function initFirebase() {
         save(); push(); render(); return;
       }
       if (R && R.upd > S.upd) { S = R; localStorage.setItem('qwbw', JSON.stringify(S)); render(); }
-    });
-    if (location.hash.startsWith('#/account')) render();
-  });
+    }, syncErr);
 }
 
 // ================= ৫. রাউটিং ও Back বাটন =================
@@ -433,10 +463,9 @@ function progressPage() {
 }
 
 // ================= ১১. অ্যাকাউন্ট, ব্যাকআপ =================
-const syncText = () => { const t = +localStorage.getItem('syncAt'); return t ? bn(new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })) : 'এখনো হয়নি'; };
 function accountPage() {
   const fb = db ? (user
-    ? `<p>ইমেইল: <b>${user.email}</b></p><p>শেষ সিঙ্ক: <b id="syncAt">${syncText()}</b></p><p class="muted">সব প্রগ্রেস ও সেটিং নিজে থেকে সিঙ্ক হয়; অফলাইনে বদলালে নেট এলে সিঙ্ক হবে।</p><button class="btn l" id="out">লগআউট</button>`
+    ? `<p>ইমেইল: <b>${user.email}</b></p><p id="syncSt" class="sst">${syncHtml()}</p><p class="muted">সব প্রগ্রেস ও সেটিং নিজে থেকে সিঙ্ক হয়; অফলাইনে বদলালে নেট এলে সিঙ্ক হবে।</p><button class="btn l" id="out">লগআউট</button>`
     : `<button class="btn gbtn" id="gin" style="width:100%">G&nbsp; Google দিয়ে লগইন</button><p class="muted" style="text-align:center">অথবা</p>
        <input type="email" id="em" placeholder="ইমেইল"><br><br><input type="password" id="pw" placeholder="পাসওয়ার্ড (অন্তত ৬ অক্ষর)"><br><br>
        <div class="row"><button class="btn" id="in">লগইন</button><button class="btn l" id="up">নতুন অ্যাকাউন্ট</button></div><p id="aerr" class="muted"></p>`)
@@ -455,6 +484,7 @@ function accountPage() {
     };
   }
   if ($('#out')) $('#out').onclick = () => firebase.auth().signOut();
+  setSync(SYNC.st, SYNC.msg);
   $('#exp').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));

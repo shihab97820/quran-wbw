@@ -260,3 +260,10 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .sph .x{position:static;color:#fff;font-size:1.2rem}
 #sbody{padding:10px}
 .gbtn{background:#fff;color:#333;border:1px solid #ccc;font-weight:600}
+/* সিঙ্কের অবস্থা */
+.sdot{width:10px;height:10px;border-radius:50%;flex:none;margin-right:-6px;box-shadow:0 0 0 2px #0d4d4d}
+.sdot.none{display:none}.sdot.ok{background:#2ecc71}.sdot.busy{background:#f1c40f}.sdot.err{background:#e74c3c}.sdot.off{background:#9aa5a4}
+.sst{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.sst .btn{margin-top:6px}
+.okc{color:#1e9e5a}.errc{color:#c0392b}.offc{color:#9aa5a4}
+.spin1{width:14px;height:14px;border:2px solid #ccc;border-top-color:var(--g);border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
