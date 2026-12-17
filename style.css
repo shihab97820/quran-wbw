@@ -208,3 +208,4 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .mfit{-webkit-text-stroke:.02em currentColor}.mw.end i{font-size:.62em;border-width:2px}
 .mw.end i{font-size:.55em}
 .mstage{max-width:min(100%,calc(680px * var(--mscale,1)))}
+.mlines.first{padding:0 14%}

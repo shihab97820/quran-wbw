@@ -97,7 +97,7 @@ async function drawPage(dir) {
       html += `<div class="ml${ws.length < 4 ? ' c' : ''}"><span class="mfit">${ws.map(([s, a, t]) => t === null
         ? `<span class="mw end" data-k="${s}:${a}"><i>${arNum(a)}</i></span>` : `<span class="mw" data-k="${s}:${a}">${t}</span>`).join(' ')}</span></div>`;
     }
-    box.innerHTML = `<div class="mpage${memo ? ' memo' : ''}" dir="rtl" style="font-family:'${cfg().mf}'">${head}<div class="mlines">${html}</div>${foot}</div>`;
+    box.innerHTML = `<div class="mpage${memo ? ' memo' : ''}" dir="rtl" style="font-family:'${cfg().mf}'">${head}<div class="mlines${p <= 2 ? ' first' : ''}">${html}</div>${foot}</div>`;
     fitLines(); bindWords();
   }
   if (dir) { box.classList.remove('flipL', 'flipR'); void box.offsetWidth; box.classList.add('flip' + dir); }
@@ -116,8 +116,8 @@ async function fitLines() {
   const m = Math.min(rs[rs.length >> 1], MP().page <= 2 ? 1.45 : 2.4), fs = parseFloat(getComputedStyle(it[0].f).fontSize);
   it.forEach(({ f, l, W, r }) => {
     f.style.fontSize = fs * m + 'px';
-    if (l.classList.contains('bism') || l.classList.contains('c') || r > m * 1.3) { if (f.offsetWidth > W) f.style.transform = `scaleX(${W / f.offsetWidth})`; return; } // ছোট লাইন: মাঝখানে
-    f.style.transform = `scaleX(${Math.min(1.2, W / f.offsetWidth)})`; // বাকি সামান্য পার্থক্য horizontal scale দিয়ে
+    if (l.classList.contains('bism') || l.classList.contains('c') || (r > m * 1.3 && MP().page > 2)) { if (f.offsetWidth > W) f.style.transform = `scaleX(${W / f.offsetWidth})`; return; } // ছোট লাইন: মাঝখানে
+    f.style.transform = `scaleX(${Math.min(MP().page <= 2 ? 1.4 : 1.2, W / f.offsetWidth)})`; // বাকি সামান্য পার্থক্য horizontal scale দিয়ে
   });
 }
 // ফন্ট পপআপ: প্রতিটা ফন্টের কার্ডে নমুনা; চাপলে সাথে সাথে বদল + লেখার আকার
