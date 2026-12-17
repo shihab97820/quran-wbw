@@ -208,3 +208,4 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .mw.end i{font-size:.55em}
 .mstage{max-width:min(100%,calc(680px * var(--mscale,1)))}
 .mlines.first{padding:0 14%}
+.mpage.img{border:0;outline:0;padding:6px;background:#fff}.mpage.img .mhead{margin:0 0 6px}

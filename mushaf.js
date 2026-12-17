@@ -1,7 +1,9 @@
 /* কুরআন মাজীদ পাতা — হাফেজি কুরআনের মতো ১৫ লাইনের পাতা + তিলাওয়াত প্লেয়ার + মুখস্থ যাচাই + ছাপা পাতা মোড।
    ডেটা: data/mushaf.json, data/m/<পারা>.json — IndoPak ১৫ লাইন (৬১০ পাতা) লেআউট, সোর্স: Quran.com QDC API (mushaf=6, text_indopak)।
    অডিও: everyayah.com এর আয়াতভিত্তিক mp3 (CORS খোলা; service worker একবার শোনা আয়াত ক্যাশে রাখে)।
-   ছাপা পাতা: খোলা/ফ্রি লাইসেন্সের ১৫ লাইন স্ক্যান সেট পাওয়া যায়নি — তাই নিজের ছবি/PDF "pages" ফোল্ডারে রাখতে হয়:
+   ছাপা পাতা: ব্যবহারকারীর দেওয়া "ইমদাদিয়া হাফেজি কুরআন" PDF (৬১১ পাতা; ০ = কভার) থেকে pages/<পাতা>.webp
+     (PyMuPDF দিয়ে 200dpi ধূসর, WebP q50)। PDF এর n নং পাতা = এই লেআউটের n নং পাতা — তাই offset 0।
+   অন্য ছবি/PDF ব্যবহার করতে "pages" ফোল্ডারে রাখুন:
      pages/config.json = {"type":"img","ext":"webp","offset":0}  → pages/<পাতা+offset>.webp
      অথবা {"type":"pdf","file":"quran.pdf","offset":0}           → PDF এর (পাতা+offset) নম্বর পাতা (pdf.js দিয়ে) */
 const RECITERS = [['Alafasy_128kbps', 'মিশারি রাশিদ আল-আফাসি'], ['Abdurrahmaan_As-Sudais_192kbps', 'আব্দুর রহমান আস-সুদাইস'],

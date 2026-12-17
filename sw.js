@@ -11,7 +11,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('message', e => e.data === 'skip' && self.skipWaiting()); // "এখনই আপডেট"
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
-  .then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== EXT && k !== 'qwbw-audio').map(k => caches.delete(k)))).then(() => self.clients.claim())));
+  .then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== EXT && k !== 'qwbw-audio' && k !== 'qwbw-pages').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
@@ -21,6 +21,9 @@ self.addEventListener('fetch', e => {
     if (res.ok) { const cp = res.clone(); caches.open('qwbw-audio').then(c => c.put(u.href, cp)); }
     return res;
   })));
+  // ছাপা পাতার ছবি: আলাদা স্থায়ী ক্যাশ (আপডেটে মোছে না), একবার দেখা পাতা অফলাইনে
+  if (u.origin === location.origin && u.pathname.includes('/pages/') && u.pathname.endsWith('.webp'))
+    return e.respondWith(caches.open('qwbw-pages').then(c => c.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
   const ext = /fonts\.(googleapis|gstatic)\.com|gstatic\.com\/firebasejs|api\.quran\.com\/api\/v4\/tafsirs/.test(u.href);
   if (u.origin !== location.origin && !ext) return; // Firestore/Auth কল ক্যাশ হবে না
   if (e.request.mode === 'navigate') return e.respondWith(caches.match('index.html').then(r => r || fetch(e.request)));
