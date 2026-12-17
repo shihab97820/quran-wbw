@@ -6,7 +6,7 @@ const DEF = {
   arFont: 'Amiri Quran', bnFont: 'Hind Siliguri',
   showW: true, showTr: true, hideLn: false,                                  // দেখাবে কি না
   types: ['mean', 'ar', 'match', 'tf', 'recall'], per: 10, untick: false,
-  mf: 'PDMS Saleem', mScale: 1, reciter: 'Alafasy_128kbps', speed: 1,       // কুরআন মাজীদ
+  mf: 'PDMS Saleem', mScale: 1, reciter: 'Alafasy_128kbps', speed: 1, flip: true,       // কুরআন মাজীদ
 };
 const PARTS = { ayah: 'আয়াতের আরবি', war: 'শব্দের আরবি', wbn: 'শব্দের অর্থ', tr: 'আয়াতের অনুবাদ', tf: 'তাফসীর' };
 const SIZE_RANGE = { ayah: [1.2, 3.2], war: [1, 2.6], wbn: [.6, 1.5], tr: [.8, 1.6], tf: [.8, 1.6] };
@@ -104,9 +104,9 @@ function settingsPage() {
     ['🎨', 'লেখার রং', 'আয়াত, শব্দ, অর্থ, অনুবাদ ও তাফসীরের রং', 'color'], ['👁', 'দেখাবে কি না', 'শব্দার্থ, অনুবাদ, শেখা শব্দের অর্থ', 'show'],
     ['🧩', 'কুইজের ধরন', c.types.map(t => QT[t]).join(', '), 'types'], ['🔢', 'একবারে কয়টা শব্দ', `এখন ${bn(c.per)}টা — কুইজ ও রিভিশনে`, 'per'],
     ['📜', 'কুরআন মাজীদের ফন্ট', (MFONT_LIST.find(f => f[0] === c.mf) || [, c.mf])[1], 'mfont'],
-    ['🔍', 'কুরআন মাজীদের লেখার আকার', 'হাফেজি পাতার লেখা বড়/ছোট', 'msize'], ['↩', 'ভুল হলে টিক উঠে যাবে', 'কুইজে পরপর ২ বার ভুল হলে শব্দের টিক উঠে যাবে', null], ['♻', 'সব সেটিং ডিফল্টে ফেরত', 'সব সেটিং আগের মতো হবে', 'reset']];
-  view.innerHTML = `<div class="card setl">${ROWS.map(([i, t, d, k]) => `<div class="srow" data-p="${k || ''}"><span class="si">${i}</span>
-    <span class="st"><b>${t}</b><small>${d}</small></span>${k ? '' : sw('untick', c.untick)}</div>`).join('')}</div>`;
+    ['🔍', 'কুরআন মাজীদের লেখার আকার', 'হাফেজি পাতার লেখা বড়/ছোট', 'msize'], ['📖', 'পাতা উল্টানোর অ্যানিমেশন', 'ছাপা পাতা মোডে বইয়ের মতো পাতা উল্টানো', null, 'flip'], ['↩', 'ভুল হলে টিক উঠে যাবে', 'কুইজে পরপর ২ বার ভুল হলে শব্দের টিক উঠে যাবে', null, 'untick'], ['♻', 'সব সেটিং ডিফল্টে ফেরত', 'সব সেটিং আগের মতো হবে', 'reset']];
+  view.innerHTML = `<div class="card setl">${ROWS.map(([i, t, d, k, sk]) => `<div class="srow" data-p="${k || ''}"><span class="si">${i}</span>
+    <span class="st"><b>${t}</b><small>${d}</small></span>${sk ? sw(sk, c[sk]) : ''}</div>`).join('')}</div>`;
   view.querySelector('.setl').onclick = e => { const r = e.target.closest('.srow'); if (r && r.dataset.p) POPS[r.dataset.p](); };
-  view.querySelector('.setl').onchange = e => setVal(c => c.untick = e.target.checked);
+  view.querySelector('.setl').onchange = e => setVal(c => c[e.target.dataset.k] = e.target.checked);
 }

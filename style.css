@@ -209,3 +209,20 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .mstage{max-width:min(100%,calc(680px * var(--mscale,1)))}
 .mlines.first{padding:0 14%}
 .mpage.img{border:0;outline:0;padding:6px;background:#fff}.mpage.img .mhead{margin:0 0 6px}
+/* ছাপা পাতা: বই */
+.mstage{scroll-margin-top:56px}
+.book{position:relative;display:flex;justify-content:center;height:calc(100dvh - 200px);min-height:300px;transition:transform .15s}
+.book .pg{position:relative;height:100%;background:#fff;box-shadow:0 3px 14px #0003}
+.book .pg img{height:100%;width:auto;max-width:100%;display:block;object-fit:contain;user-select:none}
+.book.two .pg{max-width:50%}
+.book.two .left:after,.book.two .right:after{content:'';position:absolute;top:0;bottom:0;width:40px;pointer-events:none}
+.book.two .left:after{right:0;background:linear-gradient(to left,#0003,transparent)}
+.book.two .right:after{left:0;background:linear-gradient(to right,#0003,transparent)}
+.book .turning{position:absolute;z-index:3;backface-visibility:hidden;box-shadow:0 6px 24px #0005}
+@media(max-width:900px){.book{height:auto;max-height:calc(100dvh - 190px)}.book .pg.one{width:100%}.book .pg img{width:100%;height:auto;max-height:calc(100dvh - 190px)}}
+.mstage.zoom{overflow:auto}.mstage.zoom .book{height:auto;max-height:none}.mstage.zoom .book .pg img{width:200%;max-width:none;height:auto;max-height:none}
+.mstage:fullscreen .book{height:calc(100vh - 20px);max-height:none}.mstage:fullscreen .book .pg img{max-height:calc(100vh - 20px)}
+.pslide{max-width:680px;margin:10px auto;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pswrap{position:relative;width:100%}.pswrap input{width:100%;accent-color:var(--gold)}
+#pbub{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:var(--g);color:#fff;font-size:.8rem;padding:2px 10px;border-radius:10px;font-weight:400}
+#psl{color:var(--g);font-size:.9rem}

@@ -40,8 +40,9 @@ async function mushafPage() {
       <span id="memob" hidden><button class="btn l sm" id="mopen">সব খুলুন</button><button class="btn l sm" id="mclose2">আবার ঢাকুন</button></span></div></div>
     <div class="card player"><button class="pbtn" id="pp">▶</button><button class="rsel" id="rsel"></button>
       <label class="spd"><input type="range" id="spd" min=".5" max="2" step=".05" value="${c.speed}"><b id="spdv"></b></label></div>
-    <div class="mstage" id="mstage"><button class="marr l" id="nextp" title="পরের পাতা">‹</button><div id="mpg"></div><button class="marr r" id="prevp" title="আগের পাতা">›</button></div>`;
-  view.querySelectorAll('.seg button').forEach(b => b.onclick = () => { MP().mode = b.dataset.m; save(); stopAudio(); drawPage(); });
+    <div class="mstage" id="mstage"><button class="marr l" id="nextp" title="পরের পাতা">‹</button><div id="mpg"></div><button class="marr r" id="prevp" title="আগের পাতা">›</button></div>
+    <div class="pslide" id="pslide" hidden><div class="pswrap"><b id="pbub" hidden></b><input type="range" id="prange" min="1" max="${MI.total}" dir="rtl"></div><span id="psl"></span></div>`;
+  view.querySelectorAll('.seg button').forEach(b => b.onclick = () => { MP().mode = b.dataset.m; save(); stopAudio(); drawPage(); if (b.dataset.m === 'img') setTimeout(() => $('#mstage').scrollIntoView({ behavior: 'smooth' }), 100); });
   $('#msur').onchange = e => goPage(MI.surah[e.target.value - 1]);
   $('#mjuz').onchange = e => goPage(MI.juz[e.target.value - 1]);
   $('#gbtn').onclick = () => { const j = +$('#gj').value, p = +$('#gp').value; if (j >= 1 && j <= 30 && p >= 1) goPage(Math.min(MI.juz[j - 1] + p - 1, j < 30 ? MI.juz[j] - 1 : MI.total)); };
@@ -49,18 +50,38 @@ async function mushafPage() {
   $('#mopen').onclick = () => view.querySelectorAll('.ml').forEach(l => l.classList.add('open'));
   $('#mclose2').onclick = () => view.querySelectorAll('.ml').forEach(l => l.classList.remove('open'));
   $('#fs').onclick = () => { const st = $('#mstage'); st.requestFullscreen?.().then(() => pushLayer(() => document.fullscreenElement && document.exitFullscreen())); };
-  $('#nextp').onclick = () => goPage(MP().page + 1, 'L'); $('#prevp').onclick = () => goPage(MP().page - 1, 'R');
+  $('#nextp').onclick = () => step(1); $('#prevp').onclick = () => step(-1);
+  // পাতা-স্লাইডার: টানার সময় "পারা ৫ • পৃষ্ঠা ৮", ছাড়লে ওই পাতায়
+  $('#prange').oninput = e => { const b = $('#pbub'); b.hidden = false; b.textContent = pjLabel(+e.target.value); };
+  $('#prange').onchange = e => { $('#pbub').hidden = true; goPage(+e.target.value); };
+  // ছাপা পাতা: কিনারায় চাপলে উল্টানো (বাম = পরের, ডান = আগের); ডাবল ট্যাপে জুম
+  $('#mstage').onclick = e => {
+    if (MP().mode !== 'img' || zoomed || !e.target.closest('.book')) return;
+    const r = $('.book').getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    if (x < .15) step(1); else if (x > .85) step(-1);
+  };
+  $('#mstage').ondblclick = e => {
+    if (MP().mode !== 'img') return;
+    if (zoomed) return history.back();
+    zoomed = true; $('#mstage').classList.add('zoom'); pushLayer(() => { zoomed = false; $('#mstage')?.classList.remove('zoom'); });
+  };
   $('#pp').onclick = () => AUD.src && !AUD.paused ? AUD.pause() : (AUD.src && PL.i < PL.q.length ? AUD.play() : playFrom(null));
   $('#rsel').onclick = reciterPop; $('#mfb').onclick = mfontPop;
   $('#spd').oninput = e => { setSpeed(+e.target.value); };
   setSpeed(c.speed, false); updRecBtn();
   // swipe: আঙুল বাম→ডানে টানলে পরের পাতা (কুরআনের মতো), ডান→বামে আগের পাতা
   let x0, y0;
-  $('#mstage').ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
+  const bk = () => view.querySelector('.book');
+  $('#mstage').ontouchstart = e => { if (e.touches.length > 1) return x0 = null; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; };
+  $('#mstage').ontouchmove = e => { // টানার সাথে সাথে পাতা নড়বে
+    if (zoomed || x0 == null || e.touches.length > 1 || !bk()) return;
+    const dx = e.touches[0].clientX - x0; bk().style.transform = `translateX(${dx * .5}px) rotateY(${dx / 25}deg)`;
+  };
   $('#mstage').ontouchend = e => {
+    if (bk()) bk().style.transform = '';
     if (zoomed || x0 == null || e.touches.length) return;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-    if (Math.abs(dx) > 60 && Math.abs(dy) < 60) goPage(MP().page + (dx > 0 ? 1 : -1), dx > 0 ? 'L' : 'R');
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 80) step(dx > 0 ? 1 : -1);
   };
   drawPage();
 }
@@ -75,13 +96,24 @@ function goPage(p, dir) {
 }
 addEventListener('keydown', e => {
   if (!location.hash.startsWith('#/mushaf') || /INPUT|SELECT/.test(e.target.tagName)) return;
-  if (e.key === 'ArrowLeft') goPage(MP().page + 1, 'L'); if (e.key === 'ArrowRight') goPage(MP().page - 1, 'R');
+  if (e.key === 'ArrowLeft') step(1); if (e.key === 'ArrowRight') step(-1);
 });
 
+// PC তে ছাপা পাতা = খোলা বইয়ের মতো দুই পাতা (ডানে বিজোড়/আগের, বামে পরের) → এক ধাপে ২ পাতা
+const spread = () => MP().mode === 'img' && innerWidth > 900;
+function step(d) { const p = MP().page, n = spread() ? (p - ((p - 1) % 2)) + 2 * d : p + d; goPage(n, d > 0 ? 'L' : 'R'); }
+const surahOf = p => MI.surah.reduce((s, st, i) => st <= p ? i + 1 : s, 1);
+const pjLabel = p => { const j = pageJuz(p); return `পারা ${bn(j)} • পৃষ্ঠা ${bn(p - MI.juz[j - 1] + 1)}`; };
 async function pageData(p) { const j = pageJuz(p); return (await (MJ[j] || (MJ[j] = getJSON(`data/m/${j}.json`))))[p]; }
 
 async function drawPage(dir) {
   const mp = MP(), p = mp.page, box = $('#mpg'); if (!box) return;
+  if (mp.mode === 'img') { // ছাপা পাতা: টেক্সট ডেটা লাগে না
+    view.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === 'img'));
+    $('#memo').hidden = $('#memob').hidden = true; $('#pslide').hidden = false;
+    return drawBook(dir);
+  }
+  $('#pslide').hidden = true;
   const lines = await pageData(p), first = lines[0][1][0], s0 = INDEX[first[0] - 1], j = pageJuz(p);
   view.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === mp.mode));
   $('#msur').value = first[0]; $('#mjuz').value = j;
@@ -89,8 +121,7 @@ async function drawPage(dir) {
   $('#memob').hidden = !memo || mp.mode === 'img'; $('#memo').classList.toggle('on', memo);
   const foot = `<div class="mfoot">পারা ${bn(j)} • পৃষ্ঠা ${bn(p - MI.juz[j - 1] + 1)}</div>`;
   const head = `<div class="mhead"><span>${s0.bn}</span><span class="ar">${s0.ar}</span></div>`;
-  if (mp.mode === 'img') box.innerHTML = `<div class="mpage img">${head}<div id="pimg" class="pimg">লোড হচ্ছে…</div>${foot}</div>`;
-  else {
+  {
     let html = '';
     for (const [ln, ws] of lines) {
       const [s] = ws[0];
@@ -103,7 +134,6 @@ async function drawPage(dir) {
     fitLines(); bindWords();
   }
   if (dir) { box.classList.remove('flipL', 'flipR'); void box.offsetWidth; box.classList.add('flip' + dir); }
-  if (mp.mode === 'img') drawImg(p);
 }
 // সূরার শুরু (আয়াত ১ এর প্রথম শব্দ এই লাইনে)
 const isSurahStart = (lines, ln, s) => { const l = lines.find(x => x[0] === ln)[1]; return l[0][0] === s && l[0][1] === 1 && !lines.some(x => x[0] < ln && x[1].some(w => w[0] === s)); };
@@ -153,29 +183,28 @@ function wbwPop(k) {
 }
 
 // ---------- ছাপা পাতা ----------
-async function drawImg(p) {
+async function drawBook(dir) {
   if (PCONF === undefined) PCONF = await fetch('pages/config.json').then(r => r.ok ? r.json() : null).catch(() => null);
-  const box = $('#pimg'); if (!box) return;
-  if (!PCONF) return box.innerHTML = `<p class="muted" style="padding:20px">ছাপা পাতার ছবি এখনো যোগ করা হয়নি।<br>নিজের ১৫ লাইনের হাফেজি কুরআনের ছবি বা PDF অ্যাপের <b>pages</b> ফোল্ডারে রাখলে এখানে দেখাবে।</p>`;
-  const n = p + (PCONF.offset || 0);
-  if (PCONF.type === 'pdf') {
-    const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
-    PCONF.doc = PCONF.doc || await pdfjs.getDocument('pages/' + PCONF.file).promise;
-    const pg = await PCONF.doc.getPage(n), vp = pg.getViewport({ scale: 1 }), sc = box.clientWidth * devicePixelRatio / vp.width;
-    const cv = document.createElement('canvas'), v2 = pg.getViewport({ scale: sc }); cv.width = v2.width; cv.height = v2.height;
-    await pg.render({ canvasContext: cv.getContext('2d'), viewport: v2 }).promise;
-    if ($('#pimg') !== box) return; box.innerHTML = ''; box.append(cv);
-  } else {
-    const src = i => `pages/${i}.${PCONF.ext || 'webp'}`;
-    box.innerHTML = `<img src="${src(n)}" alt="পাতা ${bn(p)}">`;
-    [n - 1, n + 1].forEach(i => { new Image().src = src(i); }); // আগের/পরের পাতা আগেভাগে
+  const box = $('#mpg'); if (!box) return;
+  if (!PCONF) return box.innerHTML = `<div class="mpage"><p class="muted" style="padding:20px">ছাপা পাতার ছবি এখনো যোগ করা হয়নি।</p></div>`;
+  let p = MP().page; const two = spread(); if (two) p -= (p - 1) % 2;
+  const src = i => `pages/${i + (PCONF.offset || 0)}.${PCONF.ext || 'webp'}`, s = INDEX[surahOf(p) - 1];
+  $('#msur').value = s.n; $('#mjuz').value = pageJuz(p); $('#prange').value = p;
+  $('#psl').textContent = `${pjLabel(p)} — ${s.bn}`; $('#title').textContent = 'সূরা ' + s.bn; // উপরের বারে এখনকার সূরা
+  const img = i => i >= 1 && i <= MI.total ? `<img src="${src(i)}" alt="পাতা ${bn(i)}" draggable="false">` : '';
+  // পুরোনো পাতার কপি — উল্টানোর অ্যানিমেশনের জন্য
+  const old = dir && cfg().flip !== false && box.querySelector(dir === 'L' ? '.pg.left, .pg.one' : '.pg.right, .pg.one');
+  const oldR = old && old.getBoundingClientRect(), clone = old && old.cloneNode(true);
+  box.innerHTML = `<div class="book${two ? ' two' : ''}">${two ? `<div class="pg left">${img(p + 1)}</div><div class="pg right">${img(p)}</div>` : `<div class="pg one">${img(p)}</div>`}</div>`;
+  if (clone) { // বইয়ের মতো পাতা উল্টানো: পরের পাতা = বাম থেকে ডানে (ভাঁজ বরাবর ঘুরে), ০.৪৫ সেকেন্ড
+    const b = box.querySelector('.book').getBoundingClientRect();
+    clone.classList.add('turning');
+    Object.assign(clone.style, { left: oldR.left - b.left + 'px', top: oldR.top - b.top + 'px', width: oldR.width + 'px', height: oldR.height + 'px', transformOrigin: (dir === 'L') === two ? 'right center' : (dir === 'L' ? 'right center' : 'left center') });
+    box.querySelector('.book').append(clone);
+    clone.animate([{ transform: 'perspective(1800px) rotateY(0)', filter: 'brightness(1)' },
+      { transform: `perspective(1800px) rotateY(${dir === 'L' ? 165 : -165}deg)`, filter: 'brightness(.6)' }], { duration: 450, easing: 'cubic-bezier(.4,.1,.3,1)' }).onfinish = () => clone.remove();
   }
-  // ডাবল ট্যাপে জুম (Back চাপলে আগের মাপে)
-  box.ondblclick = () => {
-    if (zoomed) return history.back();
-    zoomed = true; box.classList.add('zoom'); pushLayer(() => { zoomed = false; box.classList.remove('zoom'); });
-  };
+  for (let i = p - 3; i <= p + 4; i++) if (i >= 1 && i <= MI.total) new Image().src = src(i); // আগে-পরে ২-৩ পাতা আগেভাগে
 }
 
 // ---------- তিলাওয়াত ----------
