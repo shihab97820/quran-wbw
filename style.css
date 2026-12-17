@@ -226,3 +226,8 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .pswrap{position:relative;width:100%}.pswrap input{width:100%;accent-color:var(--gold)}
 #pbub{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:var(--g);color:#fff;font-size:.8rem;padding:2px 10px;border-radius:10px;font-weight:400}
 #psl{color:var(--g);font-size:.9rem}
+/* ছাপা পাতা মোড: হেডার থেকে স্লাইডার পর্যন্ত পুরো জায়গা জুড়ে বই */
+.mstage.imgm{max-width:none;scroll-margin-top:80px}
+.mstage.imgm .marr.l{left:10px}.mstage.imgm .marr.r{right:10px}
+@media(min-width:901px){.mstage.imgm .book{height:calc(100dvh - 160px)}}
+.book .pg img{image-rendering:auto}

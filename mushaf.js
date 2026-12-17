@@ -84,6 +84,7 @@ async function mushafPage() {
     if (Math.abs(dx) > 60 && Math.abs(dy) < 80) step(dx > 0 ? 1 : -1);
   };
   drawPage();
+  if (MP().mode === 'img') setTimeout(() => $('#mstage')?.scrollIntoView(), 300);
 }
 function setSpeed(v, store = true) {
   AUD.playbackRate = AUD.defaultPlaybackRate = v; if ($('#spdv')) $('#spdv').textContent = bn(v.toFixed(2)) + 'x';
@@ -108,6 +109,7 @@ async function pageData(p) { const j = pageJuz(p); return (await (MJ[j] || (MJ[j
 
 async function drawPage(dir) {
   const mp = MP(), p = mp.page, box = $('#mpg'); if (!box) return;
+  $('#mstage').classList.toggle('imgm', mp.mode === 'img'); // ছাপা পাতা: বই পুরো জায়গা জুড়ে
   if (mp.mode === 'img') { // ছাপা পাতা: টেক্সট ডেটা লাগে না
     view.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.m === 'img'));
     $('#memo').hidden = $('#memob').hidden = true; $('#pslide').hidden = false;
