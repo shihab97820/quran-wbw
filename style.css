@@ -207,3 +207,4 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .fcard div{direction:rtl;text-align:center;font-size:1.6rem;line-height:1.8;color:#13302e}
 .mfit{-webkit-text-stroke:.02em currentColor}.mw.end i{font-size:.62em;border-width:2px}
 .mw.end i{font-size:.55em}
+.mstage{max-width:min(100%,calc(680px * var(--mscale,1)))}

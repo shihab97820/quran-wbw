@@ -108,14 +108,16 @@ const isSurahStart = (lines, ln, s) => { const l = lines.find(x => x[0] === ln)[
 // fit-to-width: শব্দের মাঝে ফাঁক না বাড়িয়ে প্রতি লাইনের ফন্ট-সাইজ + হালকা horizontal scale দিয়ে পুরো চওড়া ভরানো
 async function fitLines() {
   await document.fonts.ready;
-  view.querySelectorAll('.mlines .ml .mfit').forEach(f => {
-    const l = f.parentElement, W = l.clientWidth; f.style.fontSize = ''; f.style.transform = '';
-    const w = f.offsetWidth; if (!w) return;
-    const r = W / w, fs = parseFloat(getComputedStyle(f).fontSize);
-    if (MP().page <= 2 && !l.classList.contains('bism')) { f.style.fontSize = fs * Math.min(r, 1.45) + 'px'; f.style.transform = `scaleX(${Math.min(1.15, W / f.offsetWidth)})`; return; } // প্রথম দুই পাতা: বড় লেখায় লাইন ভরানো
-    if (l.classList.contains('c') || r > 1.5) { if (r < 1) f.style.fontSize = fs * r + 'px'; return; } // ছোট লাইন (সূরার শেষ): মাঝখানে
-    f.style.fontSize = fs * Math.min(r, 1.12) + 'px';
-    f.style.transform = `scaleX(${Math.min(1.15, W / f.offsetWidth)})`;
+  const it = [...view.querySelectorAll('.mlines .ml .mfit')].map(f => { f.style.fontSize = ''; f.style.transform = ''; return { f, l: f.parentElement }; });
+  it.forEach(x => { x.W = x.l.clientWidth; x.r = x.W / (x.f.offsetWidth || 1); });
+  const rs = it.filter(x => !x.l.classList.contains('bism')).map(x => x.r).sort((a, b) => a - b);
+  if (!rs.length) return;
+  // পুরো পাতায় এক মাপের লেখা: মাঝের (median) লাইন অনুযায়ী; প্রথম দুই পাতার (ফাতিহা/বাকারার শুরু) লাইন ছোট, তাই সীমা কম
+  const m = Math.min(rs[rs.length >> 1], MP().page <= 2 ? 1.45 : 2.4), fs = parseFloat(getComputedStyle(it[0].f).fontSize);
+  it.forEach(({ f, l, W, r }) => {
+    f.style.fontSize = fs * m + 'px';
+    if (l.classList.contains('bism') || l.classList.contains('c') || r > m * 1.3) { if (f.offsetWidth > W) f.style.transform = `scaleX(${W / f.offsetWidth})`; return; } // ছোট লাইন: মাঝখানে
+    f.style.transform = `scaleX(${Math.min(1.2, W / f.offsetWidth)})`; // বাকি সামান্য পার্থক্য horizontal scale দিয়ে
   });
 }
 // ফন্ট পপআপ: প্রতিটা ফন্টের কার্ডে নমুনা; চাপলে সাথে সাথে বদল + লেখার আকার
