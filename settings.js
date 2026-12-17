@@ -30,7 +30,8 @@ function applySettings() {
   document.body.classList.toggle('noW', !c.showW); document.body.classList.toggle('noTr', !c.showTr);
   document.body.classList.toggle('hideLn', c.hideLn);
 }
-const setVal = (fn) => { fn(cfg()); applySettings(); save(); };
+// বদল সাথে সাথে: CSS variable এ প্রয়োগ, প্যানেলের লেখা হালনাগাদ
+const setVal = (fn) => { fn(cfg()); applySettings(); save(); if ($('#spanel') && panelOpen()) settingsPage($('#sbody')); };
 const sw = (key, on) => `<label class="swt"><input type="checkbox" data-k="${key}"${on ? ' checked' : ''}><i></i></label>`;
 const SAMPLE = `<div class="sample"><div class="ayah"><div class="at ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
   <div class="w"><span class="ar">ٱللَّهِ</span><span class="bn">আল্লাহর</span></div><p class="tr">শুরু করছি আল্লাহর নামে যিনি পরম করুণাময়, অতি দয়ালু।</p></div>
@@ -54,7 +55,7 @@ const POPS = {
   },
   trans() {
     openModal(`<h3>অনুবাদ বাছাই</h3>${TRANS.map(([v, l]) => `<label class="fo"><input type="radio" name="tr" value="${v}"${v == cfg().trans ? ' checked' : ''}><span>${l}${v === 'mk' ? ' (ডিফল্ট)' : ''}</span></label>`).join('')}<p class="muted">মুহিউদ্দীন খান ছাড়া বাকিগুলো Quran.com থেকে অনলাইনে আসে, একবার পড়লে অফলাইনেও থাকে।</p>`);
-    $('#mbody').onchange = e => setVal(c => c.trans = e.target.value === 'mk' ? 'mk' : +e.target.value);
+    $('#mbody').onchange = e => { setVal(c => c.trans = e.target.value === 'mk' ? 'mk' : +e.target.value); if (location.hash.startsWith('#/s/')) render(); }; // পেছনের পাতায় নতুন অনুবাদ
   },
   tafsir() {
     openModal(`<h3>ডিফল্ট তাফসীর</h3>${TAFSIRS.map(([v, l]) => `<label class="fo"><input type="radio" name="tf" value="${v}"${v == cfg().tafsir ? ' checked' : ''}><span>${l}</span></label>`).join('')}`);
@@ -111,20 +112,27 @@ const POPS = {
   },
   reset() {
     if (!confirm('সব সেটিং ডিফল্টে ফেরত যাবে। নিশ্চিত?')) return;
-    S.set = {}; applySettings(); save(); settingsPage();
+    S.set = {}; applySettings(); save(); panelOpen() ? (settingsPage($('#sbody')), render()) : settingsPage();
   },
 };
 
 // ---- সেটিংস পাতা ----
-function settingsPage() {
+// সেটিংস প্যানেল: যে পাতায় আছি তার উপরে ডান পাশ থেকে স্লাইড করে খোলে; ✕, বাইরে চাপ বা Back এ বন্ধ
+const panelOpen = () => !$('#spanel').hidden;
+function openSettings() {
+  if (panelOpen()) return;
+  settingsPage($('#sbody')); $('#spanel').hidden = false; requestAnimationFrame(() => $('#spanel').classList.add('open'));
+  pushLayer(() => { $('#spanel').classList.remove('open'); setTimeout(() => $('#spanel').hidden = true, 200); });
+}
+function settingsPage(el = view) {
   const c = cfg();
   const ROWS = [['🔠', 'লেখার আকার', 'আরবি, শব্দার্থ, অনুবাদ ও তাফসীরের আকার', 'size'], ['↕', 'লাইন ও শব্দের ফাঁক', 'আয়াতের লাইনের আর শব্দের মাঝের ফাঁক', 'spacing'], ['🅰', 'ফন্ট', 'আরবি ও বাংলা ফন্ট বাছুন', 'font'],
     ['🎨', 'লেখার রং', 'আয়াত, শব্দ, অর্থ, অনুবাদ ও তাফসীরের রং', 'color'], ['🌐', 'অনুবাদ বাছাই', (TRANS.find(t => t[0] == c.trans) || TRANS[0])[1], 'trans'], ['📚', 'ডিফল্ট তাফসীর', (TAFSIRS.find(t => t[0] == c.tafsir) || TAFSIRS[1])[1], 'tafsir'], ['👁', 'দেখাবে কি না', 'শব্দার্থ, অনুবাদ, শেখা শব্দের অর্থ', 'show'],
     ['🧩', 'কুইজের ধরন', c.types.map(t => QT[t]).join(', '), 'types'], ['🔢', 'একবারে কয়টা শব্দ', `এখন ${bn(c.per)}টা — কুইজ ও রিভিশনে`, 'per'],
     ['📜', 'কুরআন মাজীদের ফন্ট', (MFONT_LIST.find(f => f[0] === c.mf) || [, c.mf])[1], 'mfont'],
     ['🔍', 'কুরআন মাজীদের লেখার আকার', 'হাফেজি পাতার লেখা বড়/ছোট', 'msize'], ['📖', 'পাতা উল্টানোর অ্যানিমেশন', 'ছাপা পাতা মোডে বইয়ের মতো পাতা উল্টানো', null, 'flip'], ['↩', 'ভুল হলে টিক উঠে যাবে', 'কুইজে পরপর ২ বার ভুল হলে শব্দের টিক উঠে যাবে', null, 'untick'], ['♻', 'সব সেটিং ডিফল্টে ফেরত', 'সব সেটিং আগের মতো হবে', 'reset']];
-  view.innerHTML = `<div class="card setl">${ROWS.map(([i, t, d, k, sk]) => `<div class="srow" data-p="${k || ''}"><span class="si">${i}</span>
+  el.innerHTML = `<div class="card setl">${ROWS.map(([i, t, d, k, sk]) => `<div class="srow" data-p="${k || ''}"><span class="si">${i}</span>
     <span class="st"><b>${t}</b><small>${d}</small></span>${sk ? sw(sk, c[sk]) : ''}</div>`).join('')}</div>`;
-  view.querySelector('.setl').onclick = e => { const r = e.target.closest('.srow'); if (r && r.dataset.p) POPS[r.dataset.p](); };
-  view.querySelector('.setl').onchange = e => setVal(c => c[e.target.dataset.k] = e.target.checked);
+  el.querySelector('.setl').onclick = e => { const r = e.target.closest('.srow'); if (r && r.dataset.p) POPS[r.dataset.p](); };
+  el.querySelector('.setl').onchange = e => setVal(c => c[e.target.dataset.k] = e.target.checked);
 }

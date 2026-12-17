@@ -1,13 +1,17 @@
 /* শব্দে শব্দে কুরআন — মূল অ্যাপ (সাধারণ JS, কোনো framework নেই)
    ডেটা: data/ (tools/build_data.py দিয়ে বানানো; সোর্স Quran.com API v4 + Quranic Arabic Corpus) */
 
-// ================= ১. Firebase কনফিগ — Firebase Console থেকে কপি করে এখানে বসান =================
+// ================= ১. Firebase কনফিগ — Voice-Notes অ্যাপের একই প্রজেক্ট (voice-notes-6dca6) =================
+// এই অ্যাপের সব ডেটা শুধু quranApp/{uid}/data/state এ — Voice-Notes এর users/... তে কখনো হাত দেয় না
 const FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  appId: '',
+  apiKey: 'AIzaSyAqAUT9stra0LuM55tkO7ZS6t_sbcnPp4k',
+  authDomain: 'voice-notes-6dca6.firebaseapp.com',
+  projectId: 'voice-notes-6dca6',
+  storageBucket: 'voice-notes-6dca6.firebasestorage.app',
+  messagingSenderId: '710710626172',
+  appId: '1:710710626172:web:142c12b3c472b5dcc086f9',
 };
+const stateDoc = () => db.collection('quranApp').doc(user.uid).collection('data').doc('state');
 
 // ================= ২. সাধারণ সাহায্যকারী =================
 const $ = s => document.querySelector(s);
@@ -34,7 +38,7 @@ function save(sync = true) {
   localStorage.setItem('qwbw', JSON.stringify(S));
   if (sync && db && user) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); }
 }
-const push = () => db.collection('users').doc(user.uid).set({ d: JSON.stringify(S) });
+const push = () => stateDoc().set({ d: JSON.stringify(S), upd: S.upd });
 
 function toggleLearn(id, on) {
   if (on) { S.learned[id] = 1; S.srs[id] = S.srs[id] || [0, Date.now() + DAY]; }
@@ -62,14 +66,18 @@ function initFirebase() {
   let unsub = null;
   firebase.auth().onAuthStateChanged(u => {
     user = u; firstSnap = true; if (unsub) unsub(), unsub = null;
-    if (u) unsub = db.collection('users').doc(u.uid).onSnapshot(snap => {
+    if (u) unsub = stateDoc().onSnapshot({ includeMetadataChanges: true }, snap => {
+      if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites) { // সার্ভারের সাথে মিলেছে → শেষ সিঙ্কের সময়
+        localStorage.setItem('syncAt', Date.now()); if ($('#syncAt')) $('#syncAt').textContent = syncText();
+      }
+      if (snap.metadata.hasPendingWrites) return;
       if (!snap.exists && snap.metadata.fromCache) return; // সার্ভারের উত্তরের অপেক্ষা
       const R = snap.exists ? JSON.parse(snap.data().d) : null;
       if (firstSnap) { // প্রথমবার: লোকাল আর ক্লাউড মিলিয়ে নেওয়া (কিছু হারাবে না)
         firstSnap = false;
-        if (R) for (const k of ['learned', 'srs', 'wrong']) S[k] = Object.assign({}, S[k], R[k]);
-        if (R && !S.last) S.last = R.last;
-        if (R && R.set) S.set = R.set; // সেটিং ক্লাউড থেকে
+        // প্রথমবার লগইন: এই ডিভাইসের ডেটা অ্যাকাউন্টের সাথে মিশে যায় (টিক, রিভিশন, ভুলের তালিকা — দুই দিকের সব)
+        if (R) for (const k of ['learned', 'srs', 'wrong', 'miss']) S[k] = Object.assign({}, S[k], R[k]);
+        if (R) for (const k of ['set', 'last', 'mp']) if (R[k]) S[k] = R[k]; // সেটিং, চালিয়ে যান, কুরআন মাজীদের পাতা: অ্যাকাউন্টেরটা
         save(); push(); render(); return;
       }
       if (R && R.upd > S.upd) { S = R; localStorage.setItem('qwbw', JSON.stringify(S)); render(); }
@@ -115,6 +123,9 @@ async function render() {
 
 // ================= ৬. হোম: রিভিশন + সূরা তালিকা =================
 let REV = null, FOCUS_Q = false;
+document.querySelectorAll('[data-tab="settings"]').forEach(a => a.onclick = e => { e.preventDefault(); openSettings(); });
+$('#spx').onclick = () => history.back();
+$('#spanel').onclick = e => { if (e.target.id === 'spanel') history.back(); };
 $('#srch').onclick = () => { FOCUS_Q = true; location.hash === '#/' ? render() : location.hash = '#/'; }; // রিভিশন সেশন {q:[ids], ans}
 const surahLearned = s => s.w.reduce((c, id) => c + (S.learned[id] ? 1 : 0), 0);
 
@@ -422,10 +433,12 @@ function progressPage() {
 }
 
 // ================= ১১. অ্যাকাউন্ট, ব্যাকআপ =================
+const syncText = () => { const t = +localStorage.getItem('syncAt'); return t ? bn(new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })) : 'এখনো হয়নি'; };
 function accountPage() {
   const fb = db ? (user
-    ? `<p>লগইন: <b>${user.email}</b></p><p class="muted">সব প্রগ্রেস স্বয়ংক্রিয়ভাবে সিঙ্ক হচ্ছে।</p><button class="btn l" id="out">লগআউট</button>`
-    : `<input type="email" id="em" placeholder="ইমেইল"><br><br><input type="password" id="pw" placeholder="পাসওয়ার্ড (অন্তত ৬ অক্ষর)"><br><br>
+    ? `<p>ইমেইল: <b>${user.email}</b></p><p>শেষ সিঙ্ক: <b id="syncAt">${syncText()}</b></p><p class="muted">সব প্রগ্রেস ও সেটিং নিজে থেকে সিঙ্ক হয়; অফলাইনে বদলালে নেট এলে সিঙ্ক হবে।</p><button class="btn l" id="out">লগআউট</button>`
+    : `<button class="btn gbtn" id="gin" style="width:100%">G&nbsp; Google দিয়ে লগইন</button><p class="muted" style="text-align:center">অথবা</p>
+       <input type="email" id="em" placeholder="ইমেইল"><br><br><input type="password" id="pw" placeholder="পাসওয়ার্ড (অন্তত ৬ অক্ষর)"><br><br>
        <div class="row"><button class="btn" id="in">লগইন</button><button class="btn l" id="up">নতুন অ্যাকাউন্ট</button></div><p id="aerr" class="muted"></p>`)
     : `<p class="muted">Firebase কনফিগ এখনো বসানো হয়নি (app.js এর উপরে)। ততক্ষণ প্রগ্রেস শুধু এই ডিভাইসে সেভ থাকবে।</p>`;
   view.innerHTML = `<div class="card"><h3>অ্যাকাউন্ট ও সিঙ্ক</h3>${fb}</div>
@@ -436,6 +449,10 @@ function accountPage() {
   if ($('#in')) {
     $('#in').onclick = () => firebase.auth().signInWithEmailAndPassword($('#em').value, $('#pw').value).catch(err);
     $('#up').onclick = () => firebase.auth().createUserWithEmailAndPassword($('#em').value, $('#pw').value).catch(err);
+    $('#gin').onclick = () => { // Google: popup, না চললে (মোবাইল/PWA) redirect
+      const pr = new firebase.auth.GoogleAuthProvider();
+      firebase.auth().signInWithPopup(pr).catch(e => /popup|operation-not-supported/.test(e.code) ? firebase.auth().signInWithRedirect(pr) : err(e));
+    };
   }
   if ($('#out')) $('#out').onclick = () => firebase.auth().signOut();
   $('#exp').onclick = () => {
