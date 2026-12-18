@@ -7,6 +7,7 @@ const DEF = {
   showW: true, showTr: true, hideLn: false,                                  // দেখাবে কি না
   types: ['mean', 'ar', 'match', 'tf', 'recall'], per: 10, untick: false,
   mf: 'PDMS Saleem', mScale: 1, reciter: 'Alafasy_128kbps', speed: 1, flip: true,
+  dfont: 'Uthmani', dar: 1.9, dbn: 1.05,                                      // দোয়া ও জিকির কার্ড
   lh: 2.4, ws: 0, trans: 'mk', tafsir: 165,                                  // ফাঁক, অনুবাদ, তাফসীর       // কুরআন মাজীদ
 };
 const PARTS = { ayah: 'আয়াতের আরবি', war: 'শব্দের আরবি', wbn: 'শব্দের অর্থ', tr: 'আয়াতের অনুবাদ', tf: 'তাফসীর' };
@@ -25,7 +26,7 @@ function cfg() {
 function applySettings() {
   const c = cfg(), r = document.documentElement.style;
   for (const k in PARTS) { r.setProperty('--fs-' + k, c.fs[k] + 'rem'); r.setProperty('--c-' + k, c.col[k]); }
-  r.setProperty('--mscale', c.mScale); r.setProperty('--lh', c.lh); r.setProperty('--ws', c.ws + 'em');
+  r.setProperty('--mscale', c.mScale); r.setProperty('--d-ar', c.dar + 'rem'); r.setProperty('--d-bn', c.dbn + 'rem'); r.setProperty('--d-font', `'${DFONTS[c.dfont] || DFONTS.Uthmani}'`); r.setProperty('--lh', c.lh); r.setProperty('--ws', c.ws + 'em');
   r.setProperty('--ar-font', `'${c.arFont}'`); r.setProperty('--bn-font', `'${c.bnFont}'`);
   document.body.classList.toggle('noW', !c.showW); document.body.classList.toggle('noTr', !c.showTr);
   document.body.classList.toggle('hideLn', c.hideLn);
@@ -110,6 +111,15 @@ const POPS = {
       <div class="mpage" dir="rtl" style="font-family:'${c.mf}'"><div class="ml">اَلۡحَمۡدُ لِلّٰهِ رَبِّ الۡعٰلَمِيۡنَ</div></div>`);
     $('#msz').oninput = e => setVal(c => c.mScale = +e.target.value);
   },
+  dfont() { // দোয়া কার্ডের আরবি ফন্ট, আরবি ও বাংলা লেখার আকার
+    const c = cfg(), L = { IndoPak: 'ইন্দো-পাক (হাফেজি)', Uthmani: 'উসমানি (মদিনা)', Amiri: 'আমিরি' };
+    openModal(`<h3>দোয়া কার্ডের ফন্ট ও আকার</h3><div class="fgrid">${Object.keys(DFONTS).map(k => `<div class="fcard${k === c.dfont ? ' on' : ''}" data-df="${k}"><div style="font-family:'${DFONTS[k]}'">بِسْمِ اللَّهِ</div><small>${L[k]}</small></div>`).join('')}</div>
+      ${[['dar', 'আরবির আকার', 1.2, 3.2], ['dbn', 'বাংলার আকার', .8, 1.6]].map(([k, t, a, b]) => `<div class="sl">${t}<div class="msz"><button data-m="${k}">–</button><input type="range" data-k="${k}" min="${a}" max="${b}" step=".05" value="${c[k]}"><button data-pl="${k}">+</button></div></div>`).join('')}
+      <div class="dv dsample"><div class="dar">رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً</div><p class="dbn">হে আমাদের রব! আমাদের দুনিয়াতেও কল্যাণ দিন।</p></div>`);
+    const set = (k, v) => { v = Math.max(+$(`#mbody input[data-k="${k}"]`).min, Math.min(+$(`#mbody input[data-k="${k}"]`).max, Math.round(v * 20) / 20)); setVal(c => c[k] = v); $(`#mbody input[data-k="${k}"]`).value = v; };
+    $('#mbody').oninput = e => e.target.dataset.k && set(e.target.dataset.k, +e.target.value);
+    $('#mbody').onclick = e => { const d = e.target.dataset, f = e.target.closest('[data-df]'); if (d.m) set(d.m, cfg()[d.m] - .05); if (d.pl) set(d.pl, cfg()[d.pl] + .05); if (f) { setVal(c => c.dfont = f.dataset.df); document.querySelectorAll('[data-df]').forEach(x => x.classList.toggle('on', x === f)); } };
+  },
   reset() {
     if (!confirm('সব সেটিং ডিফল্টে ফেরত যাবে। নিশ্চিত?')) return;
     S.set = {}; applySettings(); save(); panelOpen() ? (settingsPage($('#sbody')), render()) : settingsPage();
@@ -128,7 +138,7 @@ function settingsPage(el = view) {
   const c = cfg();
   const ROWS = [['🔠', 'লেখার আকার', 'আরবি, শব্দার্থ, অনুবাদ ও তাফসীরের আকার', 'size'], ['↕', 'লাইন ও শব্দের ফাঁক', 'আয়াতের লাইনের আর শব্দের মাঝের ফাঁক', 'spacing'], ['🅰', 'ফন্ট', 'আরবি ও বাংলা ফন্ট বাছুন', 'font'],
     ['🎨', 'লেখার রং', 'আয়াত, শব্দ, অর্থ, অনুবাদ ও তাফসীরের রং', 'color'], ['🌐', 'অনুবাদ বাছাই', (TRANS.find(t => t[0] == c.trans) || TRANS[0])[1], 'trans'], ['📚', 'ডিফল্ট তাফসীর', (TAFSIRS.find(t => t[0] == c.tafsir) || TAFSIRS[1])[1], 'tafsir'], ['👁', 'দেখাবে কি না', 'শব্দার্থ, অনুবাদ, শেখা শব্দের অর্থ', 'show'],
-    ['🧩', 'কুইজের ধরন', c.types.map(t => QT[t]).join(', '), 'types'], ['🔢', 'একবারে কয়টা শব্দ', `এখন ${bn(c.per)}টা — কুইজ ও রিভিশনে`, 'per'],
+    ['🧩', 'কুইজের ধরন', c.types.map(t => QT[t]).join(', '), 'types'], ['🤲', 'দোয়া কার্ডের ফন্ট ও আকার', 'দোয়া ও জিকিরের আরবি ফন্ট, আরবি ও বাংলার আকার', 'dfont'], ['🔢', 'একবারে কয়টা শব্দ', `এখন ${bn(c.per)}টা — কুইজ ও রিভিশনে`, 'per'],
     ['📜', 'কুরআন মাজীদের ফন্ট', (MFONT_LIST.find(f => f[0] === c.mf) || [, c.mf])[1], 'mfont'],
     ['🔍', 'কুরআন মাজীদের লেখার আকার', 'হাফেজি পাতার লেখা বড়/ছোট', 'msize'], ['📖', 'পাতা উল্টানোর অ্যানিমেশন', 'ছাপা পাতা মোডে বইয়ের মতো পাতা উল্টানো', null, 'flip'], ['↩', 'ভুল হলে টিক উঠে যাবে', 'কুইজে পরপর ২ বার ভুল হলে শব্দের টিক উঠে যাবে', null, 'untick'], ['♻', 'সব সেটিং ডিফল্টে ফেরত', 'সব সেটিং আগের মতো হবে', 'reset']];
   el.innerHTML = `<div class="card setl">${ROWS.map(([i, t, d, k, sk]) => `<div class="srow" data-p="${k || ''}"><span class="si">${i}</span>

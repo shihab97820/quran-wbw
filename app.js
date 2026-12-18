@@ -108,7 +108,7 @@ function listen() { // নিজের ডকুমেন্ট শোনা: �
       if (firstSnap) { // প্রথমবার: লোকাল আর ক্লাউড মিলিয়ে নেওয়া (কিছু হারাবে না)
         firstSnap = false;
         // প্রথমবার লগইন: এই ডিভাইসের ডেটা অ্যাকাউন্টের সাথে মিশে যায় (টিক, রিভিশন, ভুলের তালিকা — দুই দিকের সব)
-        if (R) for (const k of ['learned', 'srs', 'wrong', 'miss']) S[k] = Object.assign({}, S[k], R[k]);
+        if (R) for (const k of ['learned', 'srs', 'wrong', 'miss', 'fav', 'dlast']) S[k] = Object.assign({}, S[k], R[k]);
         if (R) for (const k of ['set', 'last', 'mp']) if (R[k]) S[k] = R[k]; // সেটিং, চালিয়ে যান, কুরআন মাজীদের পাতা: অ্যাকাউন্টেরটা
         save(); push(); render(); return;
       }
@@ -137,12 +137,13 @@ async function render() {
   if (!INDEX.length) return;
   const p = location.hash.slice(2).split('/');
   applySettings();
-  const tab = { s: 'home', '': 'home', mushaf: 'mushaf', quiz: 'quiz', progress: 'progress', settings: 'settings', account: 'account' }[p[0]] || 'home';
+  const tab = { s: 'home', '': 'home', mushaf: 'mushaf', dua: 'dua', quiz: 'quiz', progress: 'progress', settings: 'settings', account: 'account' }[p[0]] || 'home';
   document.querySelectorAll('[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
-  $('#title').textContent = { home: 'সূরা', mushaf: 'কুরআন মাজীদ', quiz: 'কুইজ', progress: 'অগ্রগতি', settings: 'সেটিংস', account: 'অ্যাকাউন্ট' }[tab];
+  $('#title').textContent = { home: 'সূরা', mushaf: 'কুরআন মাজীদ', dua: 'দোয়া ও জিকির', quiz: 'কুইজ', progress: 'অগ্রগতি', settings: 'সেটিংস', account: 'অ্যাকাউন্ট' }[tab];
   $('#av').textContent = user ? (user.displayName || user.email || '?')[0].toUpperCase() : '👤';
   if (tab !== 'mushaf' && typeof stopAudio === 'function') stopAudio();
   if (p[0] === 'mushaf') return mushafPage();
+  if (p[0] === 'dua') return duaPage(p);
   if (p[0] === 's') return surahPage(+p[1], +p[2] || 0);
   if (p[0] === 'quiz') return p[1] === 'run' ? quizRun() : quizSetup();
   if (p[0] === 'progress') return progressPage();
