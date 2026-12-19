@@ -72,8 +72,15 @@ async function duaFav(idx) {
 
 function duaTopics(area, data) {
   view.innerHTML = `<div class="dwrap"><div class="dhead"><h2>${area.icon} ${area.title}</h2><p>${area.hook}</p></div>
-    <div class="dlist">${data.topics.map((t, i) => `${t._part && t._part !== (data.topics[i - 1] || {})._part ? `<h4 class="dpart">${t._part}</h4>` : ''}<a class="ditem" href="#/dua/${area.id}/${t.id}" style="--ac:${t.color}"><span class="dic tic">${t.icon}</span><span><b>${t.title}</b><small>${t.cards ? bn(t.cards.length) + 'টি কার্ড' : bn(t.sections.length) + 'টি অধ্যায় • বিস্তারিত ঘটনা'}${dlast()[t.id] ? ' • চালিয়ে যান' : ''}</small></span><i>›</i></a>`).join('')}</div>
+    ${(() => { // ভাগের ভেতরে ছোট শিরোনামগুলো ভাঁজ করা — তালিকা ছোট দেখায়
+      const row = t => `<a class="ditem" href="#/dua/${area.id}/${t.id}" style="--ac:${t.color}"><span class="dic tic">${t.icon}</span><span><b>${t.title}</b><small>${t.cards ? bn(t.cards.length) + 'টি কার্ড' : bn(t.sections.length) + 'টি অধ্যায় • বিস্তারিত ঘটনা'}${dlast()[t.id] ? ' • চালিয়ে যান' : ''}</small></span><i>›</i></a>`;
+      const g = []; data.topics.forEach(t => { const k = t._part || ''; (g.find(x => x.k === k) || (g.push({ k, l: [] }), g[g.length - 1])).l.push(t); });
+      if (g.length < 2) return `<div class="dlist">${data.topics.map(row).join('')}</div>`;
+      const op = S.dgrp || {};
+      return g.map(x => `<details class="dgrp" data-k="${x.k}"${op[x.k] ? ' open' : ''}><summary>${x.k}<small>${bn(x.l.length)}টি</small></summary><div class="dlist">${x.l.map(row).join('')}</div></details>`).join('');
+    })()}
     ${data.topics.length ? '' : '<p class="dmuted">এই অংশের বিষয় শিগগির আসছে।</p>'}</div>`;
+  view.querySelectorAll('.dgrp').forEach(d => d.ontoggle = () => { S.dgrp = S.dgrp || {}; S.dgrp[d.dataset.k] = d.open; save(); });
 }
 
 // ---------- নবীদের ঘটনা: ইতিহাসের মতো লম্বা পড়ার পাতা (অধ্যায় → অনুচ্ছেদ → আয়াত → শিক্ষা) ----------

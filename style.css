@@ -343,3 +343,4 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .atocb{margin:0 0 14px;color:#c9d6ea}.atocb summary{cursor:pointer;padding:6px 0}
 .dwrap.art{display:block}
 .dpart{grid-column:1/-1;margin:14px 0 2px;color:#f3d98b;font-size:1rem;border-bottom:1px solid #2a3c5c;padding-bottom:4px}
+.dgrp{margin:8px 0;border:1px solid #2a3c5c;border-radius:12px;background:#ffffff08}.dgrp summary{cursor:pointer;list-style:none;padding:12px 14px;color:#f3d98b;font-weight:600;display:flex;align-items:center}.dgrp summary::-webkit-details-marker{display:none}.dgrp summary small{color:#9fb0c8;font-weight:400;margin-left:auto}.dgrp summary:after{content:'▾';margin-left:8px;color:#9fb0c8}.dgrp[open] summary:after{content:'▴'}.dgrp .dlist{padding:0 8px 8px}
