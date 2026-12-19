@@ -330,11 +330,11 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .asec.lesson{border-color:var(--ac)}
 .asec blockquote.ahd{border-right-color:#f3d98b;text-align:center}.ahd p{text-align:center!important;font-size:.95rem!important;color:#c9d6ea!important}
 /* ঘটনা: বইয়ের পাতার মতো */
-.art.book .apaper{background:#fbf6ea;color:#2b2418;border-radius:14px;padding:22px 20px;box-shadow:0 6px 24px #0005;font-family:'Noto Serif Bengali','Tiro Bangla',serif}
+.art.book .apaper{background:#fbf6ea;color:#2b2418;border-radius:14px;padding:16px 14px;box-shadow:0 6px 24px #0005;font-family:'Noto Serif Bengali','Tiro Bangla',serif}
 .art.book .asec{background:none;border:0;border-radius:0;padding:0;margin:0 0 6px}
-.art.book .asec h3{display:block;color:color-mix(in srgb,var(--ac) 60%,#3a2a10);font-size:1.15rem;margin:22px 0 8px;border-bottom:1px solid #e6d9bd;padding-bottom:4px}
+.art.book .asec h3{display:block;color:color-mix(in srgb,var(--ac) 60%,#3a2a10);font-size:1.15rem;margin:14px 0 6px;border-bottom:1px solid #e6d9bd;padding-bottom:4px}
 .art.book .asec:first-child h3{margin-top:0}
-.art.book .asec p{color:#2b2418;font-size:calc(var(--d-bn,1.05rem) * 1.08);line-height:2.05;text-indent:1.6em;text-align:justify;margin:0 0 12px}
+.art.book .asec p{color:#2b2418;font-size:calc(var(--d-bn,1.05rem) * 1.08);line-height:1.75;text-indent:1.4em;text-align:start;margin:0 0 7px}
 .art.book .asec blockquote{background:#f3ead4;border-right:3px solid #c9a24d;margin:12px 0}
 .art.book .asec blockquote .dar{color:#1f2a1f}.art.book .ahd p{color:#4a3d28!important;text-indent:0}
 .art.book .aref{color:#8a7a5c;font-size:.82rem;text-align:right;font-style:italic}
