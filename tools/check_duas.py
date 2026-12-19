@@ -57,7 +57,9 @@ for folder, area in (('stories', 'prophets'), ('basics', 'basics'), ('seerah', '
         json.dump({'topics': tops}, open(os.path.join(D, area + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 
 out, bad, total = ['# দোয়া ও জিকির — কনটেন্ট রিভিউ', '', 'স্বয়ংক্রিয়ভাবে বানানো (tools/check_duas.py)। ✅ = আরবি মূল সোর্সের সাথে হুবহু মিলেছে; 📖 = কুরআনের আরবি অ্যাপের ডেটা (Quran.com উসমানি) থেকে; ℹ️ = শব্দে নয়, অর্থে আছে (যেমন "৩৩ বার তাসবিহ")।', ''], 0, 0
-for area in json.load(open(os.path.join(D, 'index.json'), encoding='utf-8'))['areas']:
+IX = json.load(open(os.path.join(D, 'index.json'), encoding='utf-8'))
+for pid, ptitle in IX['parts'].items():
+    area = {'id': pid, 'title': ptitle}
     fp = os.path.join(D, area['id'] + '.json')
     if not os.path.exists(fp): continue
     out.append(f"## {area['title']}")

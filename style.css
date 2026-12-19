@@ -335,7 +335,6 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .art.book .asec h3{display:block;color:color-mix(in srgb,var(--ac) 60%,#3a2a10);font-size:1.15rem;margin:22px 0 8px;border-bottom:1px solid #e6d9bd;padding-bottom:4px}
 .art.book .asec:first-child h3{margin-top:0}
 .art.book .asec p{color:#2b2418;font-size:calc(var(--d-bn,1.05rem) * 1.08);line-height:2.05;text-indent:1.6em;text-align:justify;margin:0 0 12px}
-.art.book .asec:first-child p:first-of-type::first-letter{font-size:2.2em;float:left;line-height:1;margin:4px 8px 0 0;color:color-mix(in srgb,var(--ac) 60%,#3a2a10);font-weight:700}
 .art.book .asec blockquote{background:#f3ead4;border-right:3px solid #c9a24d;margin:12px 0}
 .art.book .asec blockquote .dar{color:#1f2a1f}.art.book .ahd p{color:#4a3d28!important;text-indent:0}
 .art.book .aref{color:#8a7a5c;font-size:.82rem;text-align:right;font-style:italic}
@@ -343,4 +342,4 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .art.book .dcheck li{color:#2b2418}.art.book .dcheck li:before{color:#b8892e}
 .atocb{margin:0 0 14px;color:#c9d6ea}.atocb summary{cursor:pointer;padding:6px 0}
 .dwrap.art{display:block}
-.art.book .asec:first-child p:first-of-type::first-letter{font-size:inherit;float:none;margin:0;font-weight:inherit;color:inherit}
+.dpart{grid-column:1/-1;margin:14px 0 2px;color:#f3d98b;font-size:1rem;border-bottom:1px solid #2a3c5c;padding-bottom:4px}

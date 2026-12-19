@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u =>
     fetch(u, { cache: 'reload' }).then(r => c.put(u, r))))
     // দোয়া ও জিকিরের সব এলাকা-ফাইল অফলাইনের জন্য (index.json এর তালিকা থেকে)
-    .then(() => fetch('data/dua/index.json', { cache: 'reload' }).then(r => r.json()).then(ix => Promise.all(ix.areas.map(a =>
+    .then(() => fetch('data/dua/index.json', { cache: 'reload' }).then(r => r.json()).then(ix => Promise.all(Object.keys(ix.parts || {}).map(id => ({ id })).map(a =>
       fetch(`data/dua/${a.id}.json`, { cache: 'reload' }).then(r => r.ok && c.put(`data/dua/${a.id}.json`, r))))).catch(() => { })))
     .then(() => { if (!self.registration.active) self.skipWaiting(); }));
 });

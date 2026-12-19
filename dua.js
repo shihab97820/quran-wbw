@@ -5,7 +5,14 @@
    রুট: #/dua (এলাকা+সার্চ) → #/dua/fav (প্রিয়) → #/dua/<এলাকা> → #/dua/<এলাকা>/<বিষয়> (কার্ড) */
 let DIDX = null; const DAREA = {};
 const dIdx = () => DIDX || (DIDX = getJSON('data/dua/index.json'));
-const dArea = id => DAREA[id] || (DAREA[id] = getJSON(`data/dua/${id}.json`));
+// ৩টা বড় ভাগ (index.areas), প্রতিটার ভেতরে কয়েকটা ফাইল (parts) — বিষয়গুলো একসাথে, ছোট শিরোনামে
+const dFile = id => DAREA[id] || (DAREA[id] = getJSON(`data/dua/${id}.json`));
+async function dArea(id) {
+  const ix = await dIdx(), g = ix.areas.find(a => a.id === id);
+  if (!g) return dFile(id);
+  const parts = await Promise.all(g.parts.map(p => dFile(p).catch(() => ({ topics: [] }))));
+  return { topics: parts.flatMap((d, i) => d.topics.map(t => Object.assign({ _part: ix.parts[g.parts[i]] }, t))) };
+}
 const D2 = n => bn(String(n).padStart(2, '0'));
 const DFONTS = { IndoPak: 'IndoPak Nastaleeq', Uthmani: 'KFGQPC Uthmanic', Amiri: 'Amiri Quran Local' };
 const dfav = () => S.fav || (S.fav = {}), dlast = () => S.dlast || (S.dlast = {});
@@ -15,7 +22,8 @@ async function duaPage(p) {
   const idx = await dIdx();
   if (p[1] === 'fav') return duaFav(idx);
   if (!p[1]) return duaHome(idx);
-  const area = idx.areas.find(a => a.id === p[1]); if (!area) return location.replace('#/dua');
+  const area = idx.areas.find(a => a.id === p[1]);
+  if (!area) { const g = idx.areas.find(a => (a.parts || []).includes(p[1])); return location.replace(g ? `#/dua/${g.id}${p[2] ? '/' + p[2] : ''}` : '#/dua'); } // পুরোনো লিংক
   const data = await dArea(area.id);
   if (!p[2]) return duaTopics(area, data);
   const t = data.topics.find(x => x.id === p[2]); if (!t) return location.replace('#/dua/' + area.id);
@@ -64,7 +72,7 @@ async function duaFav(idx) {
 
 function duaTopics(area, data) {
   view.innerHTML = `<div class="dwrap"><div class="dhead"><h2>${area.icon} ${area.title}</h2><p>${area.hook}</p></div>
-    <div class="dlist">${data.topics.map(t => `<a class="ditem" href="#/dua/${area.id}/${t.id}" style="--ac:${t.color}"><span class="dic tic">${t.icon}</span><span><b>${t.title}</b><small>${t.cards ? bn(t.cards.length) + 'টি কার্ড' : bn(t.sections.length) + 'টি অধ্যায় • বিস্তারিত ঘটনা'}${dlast()[t.id] ? ' • চালিয়ে যান' : ''}</small></span><i>›</i></a>`).join('')}</div>
+    <div class="dlist">${data.topics.map((t, i) => `${t._part && t._part !== (data.topics[i - 1] || {})._part ? `<h4 class="dpart">${t._part}</h4>` : ''}<a class="ditem" href="#/dua/${area.id}/${t.id}" style="--ac:${t.color}"><span class="dic tic">${t.icon}</span><span><b>${t.title}</b><small>${t.cards ? bn(t.cards.length) + 'টি কার্ড' : bn(t.sections.length) + 'টি অধ্যায় • বিস্তারিত ঘটনা'}${dlast()[t.id] ? ' • চালিয়ে যান' : ''}</small></span><i>›</i></a>`).join('')}</div>
     ${data.topics.length ? '' : '<p class="dmuted">এই অংশের বিষয় শিগগির আসছে।</p>'}</div>`;
 }
 
