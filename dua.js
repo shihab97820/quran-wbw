@@ -19,7 +19,7 @@ async function duaPage(p) {
   const data = await dArea(area.id);
   if (!p[2]) return duaTopics(area, data);
   const t = data.topics.find(x => x.id === p[2]); if (!t) return location.replace('#/dua/' + area.id);
-  duaViewer(area, t);
+  t.kind === 'article' ? duaArticle(area, t) : duaViewer(area, t);
 }
 
 function duaHome(idx) {
@@ -39,7 +39,7 @@ async function duaSearch(idx, q) {
   const res = [];
   for (const a of idx.areas) {
     let d; try { d = await dArea(a.id); } catch { continue; }
-    d.topics.forEach(t => t.cards.forEach((c, i) => {
+    d.topics.forEach(t => (t.cards || t.sections.map(x => ({ title: x.h, text: x.p.join(' ') }))).forEach((c, i) => {
       const txt = [t.title, c.title, c.badge, c.bn, c.text, c.hook, c.note, ...(c.items || []).map(x => x.bn || x)].filter(Boolean).join(' ');
       if (txt.includes(q)) res.push({ a, t, i, c, snip: (c.badge || c.title || t.title) });
     }));
@@ -55,7 +55,7 @@ async function duaFav(idx) {
   const keys = Object.keys(dfav()), rows = [];
   for (const k of keys) {
     const [a, t, i] = k.split('/'); let d; try { d = await dArea(a); } catch { continue; }
-    const tp = d.topics.find(x => x.id === t), c = tp && tp.cards[+i]; if (c) rows.push({ k, tp, c });
+    const tp = d.topics.find(x => x.id === t), c = tp && (tp.cards ? tp.cards[+i] : { title: tp.title }); if (c) rows.push({ k, tp, c });
   }
   view.innerHTML = `<div class="dwrap"><div class="dhead"><h2>♥ প্রিয় কার্ড</h2></div>${rows.length ? `<div class="dlist">${rows.map(r => `<a class="ditem" data-go="${r.k}"><span class="dic" style="color:${r.tp.color}">${r.tp.icon}</span><span><b>${r.c.badge || r.c.title || r.tp.title}</b><small>${r.tp.title}</small></span><i>›</i></a>`).join('')}</div>`
     : '<p class="dmuted">এখনো কোনো প্রিয় কার্ড নেই — কার্ডের ♡ চাপুন।</p>'}</div>`;
@@ -64,9 +64,37 @@ async function duaFav(idx) {
 
 function duaTopics(area, data) {
   view.innerHTML = `<div class="dwrap"><div class="dhead"><h2>${area.icon} ${area.title}</h2><p>${area.hook}</p></div>
-    <div class="dlist">${data.topics.map(t => `<a class="ditem" href="#/dua/${area.id}/${t.id}" style="--ac:${t.color}"><span class="dic tic">${t.icon}</span><span><b>${t.title}</b><small>${bn(t.cards.length)}টি কার্ড${dlast()[t.id] ? ' • চালিয়ে যান' : ''}</small></span><i>›</i></a>`).join('')}</div>
+    <div class="dlist">${data.topics.map(t => `<a class="ditem" href="#/dua/${area.id}/${t.id}" style="--ac:${t.color}"><span class="dic tic">${t.icon}</span><span><b>${t.title}</b><small>${t.cards ? bn(t.cards.length) + 'টি কার্ড' : bn(t.sections.length) + 'টি অধ্যায় • বিস্তারিত ঘটনা'}${dlast()[t.id] ? ' • চালিয়ে যান' : ''}</small></span><i>›</i></a>`).join('')}</div>
     ${data.topics.length ? '' : '<p class="dmuted">এই অংশের বিষয় শিগগির আসছে।</p>'}</div>`;
 }
+
+// ---------- নবীদের ঘটনা: ইতিহাসের মতো লম্বা পড়ার পাতা (অধ্যায় → অনুচ্ছেদ → আয়াত → শিক্ষা) ----------
+async function duaArticle(area, t) {
+  DV = null; const key = `${area.id}/${t.id}/0`;
+  const secs = await Promise.all(t.sections.map(async (x, i) => `<section class="asec" data-i="${i}"><h3><span>${bn(i + 1)}</span>${x.h}</h3>
+    ${x.p.map(p => `<p>${p}</p>`).join('')}${x.q ? `<blockquote class="dar">${(await Promise.all(x.q.map(qText))).join(' ')}</blockquote>` : ''}${x.ref ? `<div class="aref">📖 ${x.ref}</div>` : ''}</section>`));
+  view.innerHTML = `<div class="dwrap art" style="--ac:${t.color}"><div class="ahero"><div class="dicon big">${t.icon}</div><h1>${t.title}</h1><p>${t.intro}</p>
+      <div class="ameta">${bn(t.sections.length)}টি অধ্যায় <button class="dheart" id="afav">${dfav()[key] ? '♥' : '♡'}</button><button class="daa" id="daa">Aa</button></div></div>
+    <div class="aprog"><i id="aprog"></i></div>
+    <nav class="atoc">${t.sections.map((x, i) => `<a data-i="${i}">${bn(i + 1)}. ${x.h}</a>`).join('')}</nav>
+    ${secs.join('')}
+    <section class="asec lesson"><h3><span>💡</span>শিক্ষা</h3><ul class="dcheck">${t.lesson.map(x => `<li>${x}</li>`).join('')}</ul>${t.refs ? `<div class="aref">সূত্র: ${t.refs}</div>` : ''}</section></div>`;
+  $('#daa').onclick = () => POPS.dfont();
+  $('#afav').onclick = e => { dfav()[key] ? delete dfav()[key] : (dfav()[key] = 1); save(); e.target.textContent = dfav()[key] ? '♥' : '♡'; };
+  view.querySelectorAll('.atoc a').forEach(a => a.onclick = () => view.querySelector(`.asec[data-i="${a.dataset.i}"]`).scrollIntoView({ behavior: 'smooth' }));
+  // শেষ পড়া অধ্যায় মনে রাখা + উপরের প্রগ্রেস বার
+  DART = t.id;
+  const at = dlast()[t.id]; if (at) setTimeout(() => view.querySelector(`.asec[data-i="${at}"]`)?.scrollIntoView(), 50); else scrollTo(0, 0);
+}
+let DART = null, DTM;
+addEventListener('scroll', () => {
+  const b = $('#aprog'); if (!b) return DART = null;
+  b.style.width = Math.min(100, scrollY / (document.body.scrollHeight - innerHeight) * 100) + '%';
+  clearTimeout(DTM); DTM = setTimeout(() => { // স্ক্রল থামলে: উপরের দিকে যে অধ্যায়, সেটাই "শেষ পড়া"
+    let i = 0; view.querySelectorAll('.asec[data-i]').forEach(x => { if (x.getBoundingClientRect().top < 160) i = +x.dataset.i; });
+    if (DART && dlast()[DART] !== i) { dlast()[DART] = i; localStorage.setItem('qwbw', JSON.stringify(S)); }
+  }, 400);
+}, { passive: true });
 
 // ---------- কার্ড ভিউয়ার ----------
 let DV = null;

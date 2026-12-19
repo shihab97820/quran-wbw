@@ -39,12 +39,25 @@ def quran(spec):
     return ' '.join(VOC[w[0]][0] for w in ws[i - 1:j])
 
 
+# নবীদের ঘটনা: tools/stories/*.json (একটা ফাইলে একজন নবী) → data/dua/prophets.json
+import glob
+SD = os.path.join(ROOT, 'tools', 'stories')
+if os.path.isdir(SD):
+    tops = [json.load(open(f, encoding='utf-8')) for f in sorted(glob.glob(os.path.join(SD, '*.json')))]
+    json.dump({'topics': tops}, open(os.path.join(D, 'prophets.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+
 out, bad, total = ['# দোয়া ও জিকির — কনটেন্ট রিভিউ', '', 'স্বয়ংক্রিয়ভাবে বানানো (tools/check_duas.py)। ✅ = আরবি মূল সোর্সের সাথে হুবহু মিলেছে; 📖 = কুরআনের আরবি অ্যাপের ডেটা (Quran.com উসমানি) থেকে; ℹ️ = শব্দে নয়, অর্থে আছে (যেমন "৩৩ বার তাসবিহ")।', ''], 0, 0
 for area in json.load(open(os.path.join(D, 'index.json'), encoding='utf-8'))['areas']:
     fp = os.path.join(D, area['id'] + '.json')
     if not os.path.exists(fp): continue
     out.append(f"## {area['title']}")
     for t in json.load(open(fp, encoding='utf-8'))['topics']:
+        if t.get('kind') == 'article':  # ঘটনা: অধ্যায় + আয়াত
+            out.append(f"### {t['title']} ({len(t['sections'])} অধ্যায়) — সূত্র: {t.get('refs', '')}")
+            for k, x in enumerate(t['sections'], 1):
+                total += 1
+                out.append(f"{k}. **{x['h']}** — {x.get('ref', '')}" + ''.join(f"\n   - 📖 {quran(q)}  [{q}]" for q in x.get('q', [])))
+            out.append(''); continue
         out.append(f"### {t['title']} ({len(t['cards'])} কার্ড)")
         for k, c in enumerate(t['cards'], 1):
             total += 1; head = c.get('badge') or c.get('title') or c['t']; lines = []
