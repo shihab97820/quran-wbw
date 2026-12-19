@@ -71,14 +71,18 @@ function duaTopics(area, data) {
 // ---------- নবীদের ঘটনা: ইতিহাসের মতো লম্বা পড়ার পাতা (অধ্যায় → অনুচ্ছেদ → আয়াত → শিক্ষা) ----------
 async function duaArticle(area, t) {
   DV = null; const key = `${area.id}/${t.id}/0`;
-  const secs = await Promise.all(t.sections.map(async (x, i) => `<section class="asec" data-i="${i}"><h3><span>${bn(i + 1)}</span>${x.h}</h3>
-    ${x.p.map(p => `<p>${p}</p>`).join('')}${x.q ? `<blockquote class="dar">${(await Promise.all(x.q.map(qText))).join(' ')}</blockquote>` : ''}${(x.hd || []).map(h => `<blockquote class="ahd"><div class="dar">${arF(h.ar)}</div>${h.bn ? `<p>${h.bn}</p>` : ''}<div class="aref">📜 ${h.ref}</div></blockquote>`).join('')}${x.ref ? `<div class="aref">📖 ${x.ref}</div>` : ''}</section>`));
-  view.innerHTML = `<div class="dwrap art" style="--ac:${t.color}"><div class="ahero"><div class="dicon big">${t.icon}</div><h1>${t.title}</h1><p>${t.intro}</p>
-      <div class="ameta">${bn(t.sections.length)}টি অধ্যায় <button class="dheart" id="afav">${dfav()[key] ? '♥' : '♡'}</button><button class="daa" id="daa">Aa</button></div></div>
+  // বইয়ের মতো: নম্বর নেই, একটানা অনুচ্ছেদ; আরবি শুধু যেখানে দরকার (t.fewAr হলে শুধু showAr অধ্যায়ে)
+  const showQ = x => x.q && (!t.fewAr || x.showAr), book = !!t.book;
+  const secs = await Promise.all(t.sections.map(async (x, i) => `<section class="asec" data-i="${i}"><h3>${book ? '' : `<span>${bn(i + 1)}</span>`}${x.h}</h3>
+    ${x.p.map(p => `<p>${p}</p>`).join('')}${showQ(x) ? `<blockquote class="dar">${(await Promise.all(x.q.map(qText))).join(' ')}</blockquote>` : ''}${(x.hd || []).filter(() => !t.fewAr || x.showAr).map(h => `<blockquote class="ahd"><div class="dar">${arF(h.ar)}</div>${h.bn ? `<p>${h.bn}</p>` : ''}<div class="aref">📜 ${h.ref}</div></blockquote>`).join('')}${x.ref ? `<div class="aref">${book ? '— ' : '📖 '}${x.ref}</div>` : ''}</section>`));
+  const words = t.sections.reduce((n, x) => n + x.p.join(' ').split(/\s+/).length, 0), mins = Math.max(1, Math.round(words / 180));
+  view.innerHTML = `<div class="dwrap art${book ? ' book' : ''}" style="--ac:${t.color}"><div class="ahero"><div class="dicon big">${t.icon}</div><h1>${t.title}</h1><p>${t.intro}</p>
+      <div class="ameta">${book ? `📖 পড়তে প্রায় ${bn(mins)} মিনিট` : `${bn(t.sections.length)}টি অধ্যায়`} <button class="dheart" id="afav">${dfav()[key] ? '♥' : '♡'}</button><button class="daa" id="daa">Aa</button></div></div>
     <div class="aprog"><i id="aprog"></i></div>
-    <nav class="atoc">${t.sections.map((x, i) => `<a data-i="${i}">${bn(i + 1)}. ${x.h}</a>`).join('')}</nav>
-    ${secs.join('')}
-    <section class="asec lesson"><h3><span>💡</span>শিক্ষা</h3><ul class="dcheck">${t.lesson.map(x => `<li>${x}</li>`).join('')}</ul>${t.refs ? `<div class="aref">সূত্র: ${t.refs}</div>` : ''}</section></div>`;
+    ${book ? `<details class="atocb"><summary>সূচিপত্র</summary><nav class="atoc">${t.sections.map((x, i) => `<a data-i="${i}">${x.h}</a>`).join('')}</nav></details>`
+      : `<nav class="atoc">${t.sections.map((x, i) => `<a data-i="${i}">${bn(i + 1)}. ${x.h}</a>`).join('')}</nav>`}
+    <div class="apaper">${secs.join('')}
+    <section class="asec lesson"><h3>${book ? '' : '<span>💡</span>'}${book ? '💡 এই ঘটনার শিক্ষা' : 'শিক্ষা'}</h3><ul class="dcheck">${t.lesson.map(x => `<li>${x}</li>`).join('')}</ul>${t.refs ? `<div class="aref">সূত্র: ${t.refs}</div>` : ''}</section></div></div>`;
   $('#daa').onclick = () => POPS.dfont();
   $('#afav').onclick = e => { dfav()[key] ? delete dfav()[key] : (dfav()[key] = 1); save(); e.target.textContent = dfav()[key] ? '♥' : '♡'; };
   view.querySelectorAll('.atoc a').forEach(a => a.onclick = () => view.querySelector(`.asec[data-i="${a.dataset.i}"]`).scrollIntoView({ behavior: 'smooth' }));

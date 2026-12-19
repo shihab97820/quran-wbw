@@ -42,10 +42,18 @@ def quran(spec):
 # নবীদের ঘটনা: tools/stories/*.json (একটা ফাইলে একজন নবী) → data/dua/prophets.json
 import glob
 # পড়ার পাতাগুলো: tools/<ফোল্ডার>/*.json → data/dua/<এলাকা>.json
-for folder, area in (('stories', 'prophets'), ('basics', 'basics'), ('seerah', 'seerah')):
+for folder, area in (('stories', 'prophets'), ('basics', 'basics'), ('seerah', 'seerah'), ('kissa', 'kissa')):
     SD = os.path.join(ROOT, 'tools', folder)
     if os.path.isdir(SD):
         tops = [json.load(open(f, encoding='utf-8')) for f in sorted(glob.glob(os.path.join(SD, '*.json')))]
+        if folder != 'basics':  # ঘটনা/জীবনী: বইয়ের মতো; আরবি শুধু ১–২ জায়গায় (দোয়া বা বিখ্যাত উক্তি)
+            for tp in tops:
+                tp['book'] = tp['fewAr'] = True
+                if any(x.get('showAr') for x in tp['sections']): continue  # হাতে বাছা থাকলে সেটাই
+                cand = [x for x in tp['sections'] if (x.get('q') or x.get('hd')) and any(k in x['h'] for k in ('দোয়া', 'তওবা', '"', 'ডাক', 'আমিই'))]
+                if not cand: cand = [x for x in tp['sections'] if x.get('q') or x.get('hd')][:1]
+                for x in tp['sections']: x.pop('showAr', None)
+                for x in cand[:2]: x['showAr'] = True
         json.dump({'topics': tops}, open(os.path.join(D, area + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 
 out, bad, total = ['# দোয়া ও জিকির — কনটেন্ট রিভিউ', '', 'স্বয়ংক্রিয়ভাবে বানানো (tools/check_duas.py)। ✅ = আরবি মূল সোর্সের সাথে হুবহু মিলেছে; 📖 = কুরআনের আরবি অ্যাপের ডেটা (Quran.com উসমানি) থেকে; ℹ️ = শব্দে নয়, অর্থে আছে (যেমন "৩৩ বার তাসবিহ")।', ''], 0, 0
