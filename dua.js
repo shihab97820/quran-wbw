@@ -72,7 +72,7 @@ function duaTopics(area, data) {
 async function duaArticle(area, t) {
   DV = null; const key = `${area.id}/${t.id}/0`;
   const secs = await Promise.all(t.sections.map(async (x, i) => `<section class="asec" data-i="${i}"><h3><span>${bn(i + 1)}</span>${x.h}</h3>
-    ${x.p.map(p => `<p>${p}</p>`).join('')}${x.q ? `<blockquote class="dar">${(await Promise.all(x.q.map(qText))).join(' ')}</blockquote>` : ''}${x.ref ? `<div class="aref">📖 ${x.ref}</div>` : ''}</section>`));
+    ${x.p.map(p => `<p>${p}</p>`).join('')}${x.q ? `<blockquote class="dar">${(await Promise.all(x.q.map(qText))).join(' ')}</blockquote>` : ''}${(x.hd || []).map(h => `<blockquote class="ahd"><div class="dar">${arF(h.ar)}</div>${h.bn ? `<p>${h.bn}</p>` : ''}<div class="aref">📜 ${h.ref}</div></blockquote>`).join('')}${x.ref ? `<div class="aref">📖 ${x.ref}</div>` : ''}</section>`));
   view.innerHTML = `<div class="dwrap art" style="--ac:${t.color}"><div class="ahero"><div class="dicon big">${t.icon}</div><h1>${t.title}</h1><p>${t.intro}</p>
       <div class="ameta">${bn(t.sections.length)}টি অধ্যায় <button class="dheart" id="afav">${dfav()[key] ? '♥' : '♡'}</button><button class="daa" id="daa">Aa</button></div></div>
     <div class="aprog"><i id="aprog"></i></div>

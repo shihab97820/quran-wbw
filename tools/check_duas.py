@@ -41,10 +41,12 @@ def quran(spec):
 
 # নবীদের ঘটনা: tools/stories/*.json (একটা ফাইলে একজন নবী) → data/dua/prophets.json
 import glob
-SD = os.path.join(ROOT, 'tools', 'stories')
-if os.path.isdir(SD):
-    tops = [json.load(open(f, encoding='utf-8')) for f in sorted(glob.glob(os.path.join(SD, '*.json')))]
-    json.dump({'topics': tops}, open(os.path.join(D, 'prophets.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+# পড়ার পাতাগুলো: tools/<ফোল্ডার>/*.json → data/dua/<এলাকা>.json
+for folder, area in (('stories', 'prophets'), ('basics', 'basics'), ('seerah', 'seerah')):
+    SD = os.path.join(ROOT, 'tools', folder)
+    if os.path.isdir(SD):
+        tops = [json.load(open(f, encoding='utf-8')) for f in sorted(glob.glob(os.path.join(SD, '*.json')))]
+        json.dump({'topics': tops}, open(os.path.join(D, area + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 
 out, bad, total = ['# দোয়া ও জিকির — কনটেন্ট রিভিউ', '', 'স্বয়ংক্রিয়ভাবে বানানো (tools/check_duas.py)। ✅ = আরবি মূল সোর্সের সাথে হুবহু মিলেছে; 📖 = কুরআনের আরবি অ্যাপের ডেটা (Quran.com উসমানি) থেকে; ℹ️ = শব্দে নয়, অর্থে আছে (যেমন "৩৩ বার তাসবিহ")।', ''], 0, 0
 for area in json.load(open(os.path.join(D, 'index.json'), encoding='utf-8'))['areas']:
@@ -56,7 +58,11 @@ for area in json.load(open(os.path.join(D, 'index.json'), encoding='utf-8'))['ar
             out.append(f"### {t['title']} ({len(t['sections'])} অধ্যায়) — সূত্র: {t.get('refs', '')}")
             for k, x in enumerate(t['sections'], 1):
                 total += 1
-                out.append(f"{k}. **{x['h']}** — {x.get('ref', '')}" + ''.join(f"\n   - 📖 {quran(q)}  [{q}]" for q in x.get('q', [])))
+                hl = []
+                for h in x.get('hd', []):  # অধ্যায়ের ভেতরের হাদিস: হুবহু মিল যাচাই
+                    ok = norm(h['ar']) in norm(hadith(h['src'])['text']); bad += 0 if ok else 1
+                    hl.append(f"\n   - {'✅' if ok else '❌'} {h['ar']}  [{h['ref']}]")
+                out.append(f"{k}. **{x['h']}** — {x.get('ref', '')}" + ''.join(f"\n   - 📖 {quran(q)}  [{q}]" for q in x.get('q', [])) + ''.join(hl))
             out.append(''); continue
         out.append(f"### {t['title']} ({len(t['cards'])} কার্ড)")
         for k, c in enumerate(t['cards'], 1):

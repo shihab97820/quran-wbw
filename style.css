@@ -328,3 +328,4 @@ a,button,.card,.opt,.w,.bottom a,.tnav a{transition:all .2s}
 .asec blockquote{margin:10px 0;padding:10px 12px;border-right:3px solid var(--ac);background:#ffffff08;border-radius:10px;text-align:center}
 .aref{font-size:.85rem;color:#9fb0c8;margin-top:4px}
 .asec.lesson{border-color:var(--ac)}
+.asec blockquote.ahd{border-right-color:#f3d98b;text-align:center}.ahd p{text-align:center!important;font-size:.95rem!important;color:#c9d6ea!important}
